@@ -1,0 +1,37 @@
+{
+    "name": "Relais Netatmo (NAPlug)",
+    "category": "heating",
+    "commands": [
+        {
+            "logicalId": "reachable",
+            "name": "Joignable",
+            "type": "info",
+            "subType": "binary",
+            "isVisible": 1,
+            "isHistorized": 0
+        },
+        {
+            "logicalId": "wifi_strength",
+            "name": "Signal Wi-Fi",
+            "type": "info",
+            "subType": "numeric",
+            "isVisible": 1,
+            "isHistorized": 0
+        },
+        {
+            "logicalId": "firmware_revision",
+            "name": "Firmware",
+            "type": "info",
+            "subType": "string",
+            "isVisible": 0,
+            "isHistorized": 0
+        },
+        {
+            "logicalId": "refresh",
+            "name": "Rafraîchir",
+            "type": "action",
+            "subType": "other",
+            "isVisible": 1
+        }
+    ]
+}

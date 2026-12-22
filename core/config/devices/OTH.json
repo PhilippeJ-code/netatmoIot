@@ -1,0 +1,46 @@
+{
+    "name": "Relais OpenTherm Netatmo (OTH)",
+    "category": "heating",
+    "commands": [
+        {
+            "logicalId": "boiler_status",
+            "name": "État chaudière",
+            "type": "info",
+            "subType": "binary",
+            "generic_type": "THERMOSTAT_STATE",
+            "isVisible": 1,
+            "isHistorized": 1
+        },
+        {
+            "logicalId": "reachable",
+            "name": "Joignable",
+            "type": "info",
+            "subType": "binary",
+            "isVisible": 1,
+            "isHistorized": 0
+        },
+        {
+            "logicalId": "wifi_strength",
+            "name": "Signal Wi-Fi",
+            "type": "info",
+            "subType": "numeric",
+            "isVisible": 1,
+            "isHistorized": 0
+        },
+        {
+            "logicalId": "firmware_revision",
+            "name": "Firmware",
+            "type": "info",
+            "subType": "string",
+            "isVisible": 0,
+            "isHistorized": 0
+        },
+        {
+            "logicalId": "refresh",
+            "name": "Rafraîchir",
+            "type": "action",
+            "subType": "other",
+            "isVisible": 1
+        }
+    ]
+}

@@ -1,0 +1,76 @@
+{
+    "name": "Vanne Thermostatique Netatmo (NRV)",
+    "category": "heating",
+    "commands": [
+        {
+            "logicalId": "reachable",
+            "name": "Joignable",
+            "type": "info",
+            "subType": "binary",
+            "isVisible": 1,
+            "isHistorized": 0
+        },
+        {
+            "logicalId": "battery_percent",
+            "name": "Batterie",
+            "type": "info",
+            "subType": "numeric",
+            "unite": "%",
+            "generic_type": "BATTERY",
+            "isVisible": 1,
+            "isHistorized": 0,
+            "configuration": {
+                "minValue": 0,
+                "maxValue": 100
+            }
+        },
+        {
+            "logicalId": "battery_state",
+            "name": "État batterie",
+            "type": "info",
+            "subType": "string",
+            "isVisible": 0,
+            "isHistorized": 0
+        },
+        {
+            "logicalId": "battery_level",
+            "name": "Tension batterie",
+            "type": "info",
+            "subType": "numeric",
+            "unite": "mV",
+            "isVisible": 0,
+            "isHistorized": 0
+        },
+        {
+            "logicalId": "rf_strength",
+            "name": "Signal RF",
+            "type": "info",
+            "subType": "numeric",
+            "isVisible": 1,
+            "isHistorized": 0
+        },
+        {
+            "logicalId": "anticipating",
+            "name": "Anticipation",
+            "type": "info",
+            "subType": "binary",
+            "isVisible": 0,
+            "isHistorized": 0
+        },
+        {
+            "logicalId": "firmware_revision",
+            "name": "Firmware",
+            "type": "info",
+            "subType": "string",
+            "isVisible": 0,
+            "isHistorized": 0
+        },
+        {
+            "logicalId": "refresh",
+            "name": "Rafraîchir",
+            "type": "action",
+            "subType": "other",
+            "isVisible": 1
+        }
+    ]
+}

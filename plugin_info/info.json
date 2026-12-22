@@ -1,0 +1,17 @@
+{
+    "id": "netatmoIot",
+    "name": "Netatmo IoT",
+    "description": "Connexion à l'API Netatmo Connect (OAuth2) pour superviser et piloter les équipements Netatmo Energy (Maisons, Pièces, Relais, Thermostats, Vannes).",
+    "licence": "MIT",
+    "author": "Netatmo IoT Contributors",
+    "require": "4.4",
+    "category": "heating",
+    "hasDependency": false,
+    "hasOwnDeamon": false,
+    "maxDependancyInstallTime": 0,
+    "changelog": "",
+    "documentation": "",
+    "display": {
+        "icon": "fas fa-fire"
+    }
+}

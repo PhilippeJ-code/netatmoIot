@@ -1,0 +1,93 @@
+{
+    "name": "Maison Netatmo Energy",
+    "category": "heating",
+    "commands": [
+        {
+            "logicalId": "therm_mode",
+            "name": "Mode chauffage",
+            "type": "info",
+            "subType": "string",
+            "generic_type": "THERMOSTAT_MODE",
+            "isVisible": 1,
+            "isHistorized": 0
+        },
+        {
+            "logicalId": "schedule_id",
+            "name": "ID Planning actif",
+            "type": "info",
+            "subType": "string",
+            "isVisible": 0,
+            "isHistorized": 0
+        },
+        {
+            "logicalId": "schedule_name",
+            "name": "Planning actif",
+            "type": "info",
+            "subType": "string",
+            "isVisible": 1,
+            "isHistorized": 0
+        },
+        {
+            "logicalId": "heating_rooms_count",
+            "name": "Pièces en chauffe",
+            "type": "info",
+            "subType": "numeric",
+            "isVisible": 1,
+            "isHistorized": 1
+        },
+        {
+            "logicalId": "set_therm_mode",
+            "name": "Définir mode",
+            "type": "action",
+            "subType": "select",
+            "generic_type": "THERMOSTAT_SET_MODE",
+            "linkedInfo": "therm_mode",
+            "isVisible": 1,
+            "configuration": {
+                "listValue": "schedule|Planning;away|Absent;hg|Hors-gel"
+            }
+        },
+        {
+            "logicalId": "mode_schedule",
+            "name": "Mode Planning",
+            "type": "action",
+            "subType": "other",
+            "generic_type": "THERMOSTAT_SET_MODE",
+            "isVisible": 1
+        },
+        {
+            "logicalId": "mode_away",
+            "name": "Mode Absent",
+            "type": "action",
+            "subType": "other",
+            "generic_type": "THERMOSTAT_SET_MODE",
+            "isVisible": 1
+        },
+        {
+            "logicalId": "mode_hg",
+            "name": "Mode Hors-gel",
+            "type": "action",
+            "subType": "other",
+            "generic_type": "THERMOSTAT_SET_MODE",
+            "isVisible": 1
+        },
+        {
+            "logicalId": "set_schedule",
+            "name": "Changer planning",
+            "type": "action",
+            "subType": "select",
+            "linkedInfo": "schedule_id",
+            "isVisible": 1,
+            "configuration": {
+                "listValue": ""
+            }
+        },
+        {
+            "logicalId": "refresh",
+            "name": "Rafraîchir",
+            "type": "action",
+            "subType": "other",
+            "isVisible": 1
+        }
+    ]
+}

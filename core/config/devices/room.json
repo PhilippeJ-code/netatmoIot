@@ -1,0 +1,144 @@
+{
+    "name": "Pièce Netatmo Energy",
+    "category": "heating",
+    "commands": [
+        {
+            "logicalId": "therm_measured_temperature",
+            "name": "Température",
+            "type": "info",
+            "subType": "numeric",
+            "unite": "°C",
+            "generic_type": "THERMOSTAT_TEMPERATURE",
+            "isVisible": 1,
+            "isHistorized": 1
+        },
+        {
+            "logicalId": "therm_setpoint_temperature",
+            "name": "Consigne",
+            "type": "info",
+            "subType": "numeric",
+            "unite": "°C",
+            "generic_type": "THERMOSTAT_SETPOINT",
+            "isVisible": 1,
+            "isHistorized": 1,
+            "configuration": {
+                "minValue": 5,
+                "maxValue": 30
+            }
+        },
+        {
+            "logicalId": "therm_setpoint_mode",
+            "name": "Mode consigne",
+            "type": "info",
+            "subType": "string",
+            "generic_type": "THERMOSTAT_MODE",
+            "isVisible": 1,
+            "isHistorized": 0
+        },
+        {
+            "logicalId": "therm_setpoint_end_time",
+            "name": "Fin consigne",
+            "type": "info",
+            "subType": "string",
+            "isVisible": 0,
+            "isHistorized": 0
+        },
+        {
+            "logicalId": "heating_power_request",
+            "name": "Demande de chauffe",
+            "type": "info",
+            "subType": "numeric",
+            "unite": "%",
+            "isVisible": 1,
+            "isHistorized": 1,
+            "configuration": {
+                "minValue": 0,
+                "maxValue": 100
+            }
+        },
+        {
+            "logicalId": "heating_state",
+            "name": "En chauffe",
+            "type": "info",
+            "subType": "binary",
+            "generic_type": "THERMOSTAT_STATE",
+            "isVisible": 1,
+            "isHistorized": 1
+        },
+        {
+            "logicalId": "open_window",
+            "name": "Fenêtre ouverte",
+            "type": "info",
+            "subType": "binary",
+            "generic_type": "OPENING_WINDOW",
+            "isVisible": 1,
+            "isHistorized": 0
+        },
+        {
+            "logicalId": "anticipating",
+            "name": "Anticipation",
+            "type": "info",
+            "subType": "binary",
+            "isVisible": 0,
+            "isHistorized": 0
+        },
+        {
+            "logicalId": "reachable",
+            "name": "Joignable",
+            "type": "info",
+            "subType": "binary",
+            "isVisible": 0,
+            "isHistorized": 0
+        },
+        {
+            "logicalId": "set_temp",
+            "name": "Régler consigne",
+            "type": "action",
+            "subType": "slider",
+            "unite": "°C",
+            "generic_type": "THERMOSTAT_SET_SETPOINT",
+            "linkedInfo": "therm_setpoint_temperature",
+            "isVisible": 1,
+            "configuration": {
+                "minValue": 5,
+                "maxValue": 30
+            },
+            "display": {
+                "parameters": {
+                    "step": 0.5
+                }
+            }
+        },
+        {
+            "logicalId": "mode_home",
+            "name": "Retour Planning",
+            "type": "action",
+            "subType": "other",
+            "generic_type": "THERMOSTAT_SET_MODE",
+            "isVisible": 1
+        },
+        {
+            "logicalId": "mode_max",
+            "name": "Mode Max",
+            "type": "action",
+            "subType": "other",
+            "generic_type": "THERMOSTAT_SET_MODE",
+            "isVisible": 1
+        },
+        {
+            "logicalId": "mode_off",
+            "name": "Mode Off",
+            "type": "action",
+            "subType": "other",
+            "generic_type": "THERMOSTAT_SET_MODE",
+            "isVisible": 1
+        },
+        {
+            "logicalId": "refresh",
+            "name": "Rafraîchir",
+            "type": "action",
+            "subType": "other",
+            "isVisible": 1
+        }
+    ]
+}

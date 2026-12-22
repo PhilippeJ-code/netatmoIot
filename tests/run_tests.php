@@ -1,0 +1,515 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Standalone unit test suite for netatmoIot (runs without a live Jeedom instance).
+ * Usage: php tests/run_tests.php
+ */
+
+// ---------------------------------------------------------------------------
+// Minimal Jeedom Core stubs for isolated testing
+// ---------------------------------------------------------------------------
+
+class config {
+    public static array $store = [];
+
+    public static function save(string $key, $value, string $plugin = 'core'): void {
+        self::$store[$plugin][$key] = $value;
+    }
+
+    public static function byKey(string $key, string $plugin = 'core', $default = '', bool $forceRefresh = false) {
+        return self::$store[$plugin][$key] ?? $default;
+    }
+
+    public static function remove(string $key, string $plugin = 'core'): void {
+        unset(self::$store[$plugin][$key]);
+    }
+}
+
+class cacheEntry {
+    private string $key;
+
+    public function __construct(string $key) {
+        $this->key = $key;
+    }
+
+    public function getValue($default = '') {
+        return cache::$store[$this->key] ?? $default;
+    }
+
+    public function remove(): void {
+        unset(cache::$store[$this->key]);
+    }
+}
+
+class cache {
+    public static array $store = [];
+
+    public static function set(string $key, $value, int $lifetime = 0): void {
+        self::$store[$key] = $value;
+    }
+
+    public static function byKey(string $key): cacheEntry {
+        return new cacheEntry($key);
+    }
+}
+
+class log {
+    public static array $entries = [];
+
+    public static function add(string $plugin, string $level, string $message): void {
+        self::$entries[] = [$plugin, $level, $message];
+    }
+}
+
+class message {
+    public static array $entries = [];
+
+    public static function add(string $plugin, string $message, string $action = '', string $logicalId = ''): void {
+        self::$entries[] = [$plugin, $message, $logicalId];
+    }
+}
+
+class network {
+    public static string $externalUrl = 'https://jeedom.example.test';
+
+    public static function getNetworkAccess(string $type = 'external'): string {
+        return self::$externalUrl;
+    }
+}
+
+class jeedom {
+    public static function getTmpFolder(string $plugin = ''): string {
+        return sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'jeedom_test_' . $plugin;
+    }
+}
+
+class cmd {
+    private static int $nextId = 1;
+    public static array $all = [];
+
+    private ?int $id = null;
+    private ?int $eqLogic_id = null;
+    private string $logicalId = '';
+    private string $name = '';
+    private string $type = 'info';
+    private string $subType = 'string';
+    private int $isVisible = 1;
+    private int $isHistorized = 0;
+    private int $order = 0;
+    private string $unite = '';
+    private string $generic_type = '';
+    private $value = null;
+    private array $configuration = [];
+    private array $display = [];
+
+    public function save(): void {
+        if ($this->id === null) {
+            $this->id = self::$nextId++;
+        }
+        self::$all[$this->id] = $this;
+    }
+
+    public function getId(): ?int { return $this->id; }
+    public function setEqLogic_id(?int $id): void { $this->eqLogic_id = $id; }
+    public function getEqLogic_id(): ?int { return $this->eqLogic_id; }
+    public function getEqLogic(): ?eqLogic { return eqLogic::$byId[$this->eqLogic_id] ?? null; }
+    public function setLogicalId(string $id): void { $this->logicalId = $id; }
+    public function getLogicalId(): string { return $this->logicalId; }
+    public function setName(string $name): void { $this->name = $name; }
+    public function getName(): string { return $this->name; }
+    public function setType(string $type): void { $this->type = $type; }
+    public function getType(): string { return $this->type; }
+    public function setSubType(string $subType): void { $this->subType = $subType; }
+    public function getSubType(): string { return $this->subType; }
+    public function setIsVisible(int $v): void { $this->isVisible = $v; }
+    public function setIsHistorized(int $v): void { $this->isHistorized = $v; }
+    public function setOrder(int $o): void { $this->order = $o; }
+    public function setUnite(string $u): void { $this->unite = $u; }
+    public function setGeneric_type(string $g): void { $this->generic_type = $g; }
+    public function setValue($v): void { $this->value = $v; }
+    public function getValue() { return $this->value; }
+    public function setConfiguration(string $k, $v): void { $this->configuration[$k] = $v; }
+    public function getConfiguration(string $k, $default = '') { return $this->configuration[$k] ?? $default; }
+    public function setDisplay(string $k, $v): void { $this->display[$k] = $v; }
+}
+
+class eqLogic {
+    private static int $nextId = 1;
+    public static array $byId = [];
+    public static array $byLogicalId = [];
+
+    private ?int $id = null;
+    private string $eqType_name = '';
+    private string $logicalId = '';
+    private string $name = '';
+    private int $isEnable = 1;
+    private int $isVisible = 1;
+    private array $category = [];
+    private array $configuration = [];
+    public array $cmdValues = [];
+    public ?int $lastBatteryStatus = null;
+
+    public static function resetAll(): void {
+        self::$nextId = 1;
+        self::$byId = [];
+        self::$byLogicalId = [];
+        cmd::$all = [];
+        config::$store = [];
+        cache::$store = [];
+        log::$entries = [];
+        message::$entries = [];
+    }
+
+    public static function byLogicalId(string $logicalId, string $eqType): ?eqLogic {
+        return self::$byLogicalId[$eqType . '::' . $logicalId] ?? null;
+    }
+
+    public static function byType(string $eqType, bool $onlyEnable = false): array {
+        $result = [];
+        foreach (self::$byId as $eq) {
+            if ($eq->eqType_name !== $eqType) {
+                continue;
+            }
+            if ($onlyEnable && !$eq->isEnable) {
+                continue;
+            }
+            $result[] = $eq;
+        }
+        return $result;
+    }
+
+    public function save(): void {
+        if ($this->id === null) {
+            $this->id = self::$nextId++;
+        }
+        self::$byId[$this->id] = $this;
+        self::$byLogicalId[$this->eqType_name . '::' . $this->logicalId] = $this;
+        if (method_exists($this, 'postSave')) {
+            $this->postSave();
+        }
+    }
+
+    public function getId(): ?int { return $this->id; }
+    public function setEqType_name(string $t): void { $this->eqType_name = $t; }
+    public function setLogicalId(string $l): void { $this->logicalId = $l; }
+    public function getLogicalId(): string { return $this->logicalId; }
+    public function setName(string $n): void { $this->name = $n; }
+    public function getName(): string { return $this->name; }
+    public function getHumanName(): string { return '[' . $this->name . ']'; }
+    public function setIsEnable(int $e): void { $this->isEnable = $e; }
+    public function getIsEnable(): int { return $this->isEnable; }
+    public function setIsVisible(int $v): void { $this->isVisible = $v; }
+    public function setCategory(string $k, $v): void { $this->category[$k] = $v; }
+    public function setConfiguration(string $k, $v): void { $this->configuration[$k] = $v; }
+    public function getConfiguration(string $k, $default = '') { return $this->configuration[$k] ?? $default; }
+
+    public function getCmd(?string $type = null, ?string $logicalId = null): ?cmd {
+        foreach (cmd::$all as $c) {
+            if ($c->getEqLogic_id() !== $this->id) {
+                continue;
+            }
+            if ($type !== null && $c->getType() !== $type) {
+                continue;
+            }
+            if ($logicalId !== null && $c->getLogicalId() !== $logicalId) {
+                continue;
+            }
+            return $c;
+        }
+        return null;
+    }
+
+    public function checkAndUpdateCmd(string $logicalId, $value): void {
+        $this->cmdValues[$logicalId] = $value;
+    }
+
+    public function batteryStatus(int $percent): void {
+        $this->lastBatteryStatus = $percent;
+    }
+}
+
+// Create a stub core.inc.php check bypass by loading classes directly
+require_once __DIR__ . '/../core/class/netatmoIotClient.class.php';
+
+// Load netatmoIot.class.php without executing the missing Jeedom core.inc.php require
+$classSource = file_get_contents(__DIR__ . '/../core/class/netatmoIot.class.php');
+$classSource = str_replace("require_once dirname(__FILE__) . '/../../../../core/php/core.inc.php';", '', $classSource);
+$classSource = str_replace("require_once dirname(__FILE__) . '/netatmoIotClient.class.php';", '', $classSource);
+$classSource = str_replace("dirname(__FILE__)", "'" . addslashes(realpath(__DIR__ . '/../core/class')) . "'", $classSource);
+$classSource = preg_replace('/^<\?php\s*/', '', $classSource);
+$classSource = preg_replace('/declare\(strict_types=1\);\s*/', '', $classSource);
+eval($classSource);
+
+// ---------------------------------------------------------------------------
+// Test runner helpers
+// ---------------------------------------------------------------------------
+
+$passed = 0;
+$failed = 0;
+
+function assertTrue(bool $cond, string $label): void {
+    global $passed, $failed;
+    if ($cond) {
+        $passed++;
+        echo "[PASS] {$label}\n";
+    } else {
+        $failed++;
+        echo "[FAIL] {$label}\n";
+    }
+}
+
+function assertSame($expected, $actual, string $label): void {
+    global $passed, $failed;
+    if ($expected === $actual) {
+        $passed++;
+        echo "[PASS] {$label}\n";
+    } else {
+        $failed++;
+        echo "[FAIL] {$label} — expected " . var_export($expected, true) . ', got ' . var_export($actual, true) . "\n";
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Test 1: OAuth2 Authorization URL, state validation, token exchange & refresh
+// ---------------------------------------------------------------------------
+eqLogic::resetAll();
+config::save('client_id', 'test_client_id', 'netatmoIot');
+config::save('client_secret', 'test_client_secret', 'netatmoIot');
+
+$calls = [];
+$mockHttp = function (string $method, string $url, array $params, array $headers) use (&$calls): array {
+    $calls[] = compact('method', 'url', 'params', 'headers');
+
+    if ($url === netatmoIotClient::OAUTH_TOKEN_URL) {
+        if (($params['grant_type'] ?? '') === 'authorization_code') {
+            return [
+                'status' => 200,
+                'body' => json_encode([
+                    'access_token' => 'acc_initial_123',
+                    'refresh_token' => 'ref_initial_456',
+                    'expires_in' => 10800,
+                    'scope' => ['read_thermostat', 'write_thermostat'],
+                ]),
+                'error' => '',
+            ];
+        }
+        if (($params['grant_type'] ?? '') === 'refresh_token') {
+            return [
+                'status' => 200,
+                'body' => json_encode([
+                    'access_token' => 'acc_refreshed_789',
+                    'refresh_token' => 'ref_rotated_999',
+                    'expires_in' => 10800,
+                ]),
+                'error' => '',
+            ];
+        }
+    }
+
+    return ['status' => 404, 'body' => '{}', 'error' => ''];
+};
+
+$client = new netatmoIotClient($mockHttp);
+$authUrl = $client->createAuthorizationUrl();
+assertTrue(str_contains($authUrl, 'client_id=test_client_id'), 'OAuth URL includes client_id');
+assertTrue(str_contains($authUrl, 'read_thermostat%20write_thermostat'), 'OAuth URL includes Energy read/write scopes');
+
+parse_str((string) parse_url($authUrl, PHP_URL_QUERY), $authQuery);
+assertTrue($client->validateOAuthState((string) $authQuery['state']), 'OAuth CSRF state validates once');
+assertTrue(!$client->validateOAuthState((string) $authQuery['state']), 'OAuth CSRF state is single-use');
+
+$status = $client->exchangeAuthorizationCode('auth_code_xyz');
+assertTrue($status['connected'], 'Client connected after code exchange');
+assertSame('acc_initial_123', config::byKey('access_token', 'netatmoIot'), 'Initial access_token saved');
+assertSame('ref_initial_456', config::byKey('refresh_token', 'netatmoIot'), 'Initial refresh_token saved');
+
+$newToken = $client->refreshAccessToken(true);
+assertSame('acc_refreshed_789', $newToken, 'Refresh returns new access_token');
+assertSame('ref_rotated_999', config::byKey('refresh_token', 'netatmoIot'), 'Rotated refresh_token persisted');
+
+// ---------------------------------------------------------------------------
+// Test 2: Full Energy syncHomes + refreshHomeStatus + 1 eqLogic per module
+// ---------------------------------------------------------------------------
+eqLogic::resetAll();
+config::save('client_id', 'cid', 'netatmoIot');
+config::save('client_secret', 'csec', 'netatmoIot');
+config::save('access_token', 'valid_token', 'netatmoIot');
+config::save('refresh_token', 'valid_refresh', 'netatmoIot');
+config::save('expires_at', time() + 3600, 'netatmoIot');
+config::save('manual_duration', 120, 'netatmoIot');
+
+$apiCalls = [];
+$energyMockHttp = function (string $method, string $url, array $params, array $headers) use (&$apiCalls): array {
+    $apiCalls[] = ['method' => $method, 'url' => $url, 'params' => $params];
+
+    if (str_ends_with($url, '/homesdata')) {
+        return [
+            'status' => 200,
+            'error' => '',
+            'body' => json_encode([
+                'status' => 'ok',
+                'body' => [
+                    'homes' => [
+                        [
+                            'id' => 'home_abc',
+                            'name' => 'Maison Principale',
+                            'therm_setpoint_default_duration' => 180,
+                            'rooms' => [
+                                ['id' => '101', 'name' => 'Salon', 'module_ids' => ['04:00:00:00:00:01']],
+                                ['id' => '102', 'name' => 'Chambre', 'module_ids' => ['09:00:00:00:00:02']],
+                                ['id' => '103', 'name' => 'Jardin (Camera)', 'module_ids' => ['70:ee:50:99:99:99']],
+                            ],
+                            'modules' => [
+                                ['id' => '70:ee:50:00:00:00', 'type' => 'NAPlug', 'name' => 'Relais Salon'],
+                                ['id' => '04:00:00:00:00:01', 'type' => 'NATherm1', 'name' => 'Thermostat Salon', 'room_id' => '101', 'bridge' => '70:ee:50:00:00:00'],
+                                ['id' => '09:00:00:00:00:02', 'type' => 'NRV', 'name' => 'Vanne Chambre', 'room_id' => '102', 'bridge' => '70:ee:50:00:00:00'],
+                                ['id' => '70:ee:50:99:99:99', 'type' => 'NOC', 'name' => 'Caméra Extérieure', 'room_id' => '103'],
+                            ],
+                            'schedules' => [
+                                ['id' => 'sched_1', 'name' => 'Semaine', 'type' => 'therm', 'selected' => true],
+                                ['id' => 'sched_2', 'name' => 'Vacances', 'type' => 'therm', 'selected' => false],
+                            ],
+                        ],
+                    ],
+                ],
+            ]),
+        ];
+    }
+
+    if (str_ends_with($url, '/homestatus')) {
+        return [
+            'status' => 200,
+            'error' => '',
+            'body' => json_encode([
+                'status' => 'ok',
+                'body' => [
+                    'home' => [
+                        'id' => 'home_abc',
+                        'rooms' => [
+                            [
+                                'id' => '101',
+                                'reachable' => true,
+                                'therm_measured_temperature' => 19.8,
+                                'therm_setpoint_temperature' => 21.0,
+                                'therm_setpoint_mode' => 'schedule',
+                                'heating_power_request' => 100,
+                                'open_window' => false,
+                                'anticipating' => true,
+                            ],
+                            [
+                                'id' => '102',
+                                'reachable' => true,
+                                'therm_measured_temperature' => 18.2,
+                                'therm_setpoint_temperature' => 18.0,
+                                'therm_setpoint_mode' => 'schedule',
+                                'heating_power_request' => 0,
+                                'open_window' => true,
+                                'anticipating' => false,
+                            ],
+                        ],
+                        'modules' => [
+                            [
+                                'id' => '70:ee:50:00:00:00',
+                                'type' => 'NAPlug',
+                                'reachable' => true,
+                                'wifi_strength' => 54,
+                                'firmware_revision' => 240,
+                            ],
+                            [
+                                'id' => '04:00:00:00:00:01',
+                                'type' => 'NATherm1',
+                                'reachable' => true,
+                                'boiler_status' => true,
+                                'battery_state' => 'high',
+                                'battery_level' => 3900,
+                                'rf_strength' => 68,
+                                'firmware_revision' => 76,
+                            ],
+                            [
+                                'id' => '09:00:00:00:00:02',
+                                'type' => 'NRV',
+                                'reachable' => true,
+                                'battery_state' => 'medium',
+                                'battery_level' => 2700,
+                                'rf_strength' => 72,
+                                'firmware_revision' => 85,
+                            ],
+                        ],
+                    ],
+                ],
+            ]),
+        ];
+    }
+
+    if (str_ends_with($url, '/setroomthermpoint') || str_ends_with($url, '/setthermmode') || str_ends_with($url, '/switchhomeschedule')) {
+        return ['status' => 200, 'error' => '', 'body' => json_encode(['status' => 'ok'])];
+    }
+
+    return ['status' => 404, 'error' => '', 'body' => '{}'];
+};
+
+netatmoIot::setClient(new netatmoIotClient($energyMockHttp));
+$stats = netatmoIot::syncHomes(true, true);
+
+assertSame(1, $stats['homes'], 'Sync discovers 1 Energy home');
+assertSame(2, $stats['rooms'], 'Sync discovers 2 Energy rooms (ignores Camera room)');
+assertSame(3, $stats['modules'], 'Sync discovers 3 Energy modules (ignores Camera NOC)');
+assertSame(6, $stats['created'], 'Total 6 eqLogics created (1 home + 2 rooms + 3 modules)');
+
+$homeEq = eqLogic::byLogicalId('home_home_abc', 'netatmoIot');
+assertTrue($homeEq instanceof netatmoIot, 'Home eqLogic exists');
+assertSame('sched_1', $homeEq->cmdValues['schedule_id'], 'Selected schedule_id populated');
+assertSame('Semaine', $homeEq->cmdValues['schedule_name'], 'Selected schedule_name populated');
+assertSame(1, $homeEq->cmdValues['heating_rooms_count'], 'Home heating_rooms_count = 1');
+assertSame('schedule', $homeEq->cmdValues['therm_mode'], 'Home therm_mode = schedule');
+
+$setScheduleCmd = $homeEq->getCmd('action', 'set_schedule');
+assertSame('sched_1|Semaine;sched_2|Vacances', $setScheduleCmd->getConfiguration('listValue'), 'set_schedule listValue populated');
+
+$salonEq = eqLogic::byLogicalId('room_home_abc_101', 'netatmoIot');
+assertSame(19.8, $salonEq->cmdValues['therm_measured_temperature'], 'Salon measured temp = 19.8');
+assertSame(21.0, $salonEq->cmdValues['therm_setpoint_temperature'], 'Salon setpoint = 21.0');
+assertSame(1, $salonEq->cmdValues['heating_state'], 'Salon heating_state = 1');
+assertSame(1, $salonEq->cmdValues['anticipating'], 'Salon anticipating = 1');
+
+$chambreEq = eqLogic::byLogicalId('room_home_abc_102', 'netatmoIot');
+assertSame(0, $chambreEq->cmdValues['heating_state'], 'Chambre heating_state = 0');
+assertSame(1, $chambreEq->cmdValues['open_window'], 'Chambre open_window = 1');
+
+$thermEq = eqLogic::byLogicalId('module_04:00:00:00:00:01', 'netatmoIot');
+assertSame(1, $thermEq->cmdValues['boiler_status'], 'Thermostat boiler_status = 1');
+assertSame(60, $thermEq->cmdValues['battery_percent'], 'NATherm1 3900mV => 60%');
+assertSame(60, $thermEq->lastBatteryStatus, 'Jeedom batteryStatus() updated for NATherm1');
+
+$nrvEq = eqLogic::byLogicalId('module_09:00:00:00:00:02', 'netatmoIot');
+assertSame(50, $nrvEq->cmdValues['battery_percent'], 'NRV 2700mV => 50%');
+assertSame(50, $nrvEq->lastBatteryStatus, 'Jeedom batteryStatus() updated for NRV');
+
+// ---------------------------------------------------------------------------
+// Test 3: Control actions (set_temp, mode_home, mode_away, set_schedule)
+// ---------------------------------------------------------------------------
+$apiCalls = [];
+
+/** @var netatmoIotCmd $setTempCmd */
+$setTempCmd = $salonEq->getCmd('action', 'set_temp');
+$setTempCmd->execute(['slider' => 21.4]);
+assertSame('/setroomthermpoint', substr($apiCalls[0]['url'], -18), 'set_temp calls /setroomthermpoint');
+assertSame('manual', $apiCalls[0]['params']['mode'], 'set_temp sends mode=manual');
+assertSame(21.5, $apiCalls[0]['params']['temp'], 'set_temp rounds to nearest 0.5°C (21.5)');
+assertTrue(!empty($apiCalls[0]['params']['endtime']), 'set_temp includes endtime from manual_duration');
+assertSame(21.5, $salonEq->cmdValues['therm_setpoint_temperature'], 'Salon setpoint optimistically updated');
+
+$apiCalls = [];
+$modeAwayCmd = $homeEq->getCmd('action', 'mode_away');
+$modeAwayCmd->execute();
+assertSame('away', $apiCalls[0]['params']['mode'], 'mode_away calls setthermmode with mode=away');
+
+$apiCalls = [];
+$setScheduleCmd->execute(['select' => 'sched_2']);
+assertSame('sched_2', $apiCalls[0]['params']['schedule_id'], 'set_schedule calls switchhomeschedule with sched_2');
+assertSame('Vacances', $homeEq->cmdValues['schedule_name'], 'schedule_name updated to Vacances');
+
+echo "\nSummary: {$passed} passed, {$failed} failed.\n";
+exit($failed > 0 ? 1 : 0);
