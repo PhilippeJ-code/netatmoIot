@@ -62,6 +62,11 @@ $sections = [
                 <br>
                 <span>{{Rafraîchir tout}}</span>
             </div>
+            <div class="cursor logoSecondary" id="bt_healthNetatmoIot">
+                <i class="fas fa-medkit"></i>
+                <br>
+                <span>{{Santé}}</span>
+            </div>
             <div class="cursor eqLogicAction logoSecondary" data-action="gotoPluginConf">
                 <i class="fas fa-wrench"></i>
                 <br>

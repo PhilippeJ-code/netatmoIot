@@ -93,6 +93,23 @@
                 });
             });
         }
+
+        const btHealth = document.getElementById('bt_healthNetatmoIot');
+        if (btHealth && btHealth.dataset.netatmoBound !== '1') {
+            btHealth.dataset.netatmoBound = '1';
+            btHealth.addEventListener('click', function () {
+                if (typeof jeeDialog !== 'undefined' && typeof jeeDialog.dialog === 'function') {
+                    jeeDialog.dialog({
+                        id: 'md_netatmoIotHealth',
+                        title: '{{Santé Netatmo IoT}}',
+                        contentUrl: 'index.php?v=d&plugin=netatmoIot&modal=health'
+                    });
+                } else if (typeof $ !== 'undefined' && $('#md_modal').length) {
+                    $('#md_modal').dialog({ title: '{{Santé Netatmo IoT}}' });
+                    $('#md_modal').load('index.php?v=d&plugin=netatmoIot&modal=health').dialog('open');
+                }
+            });
+        }
     }
 
     if (document.readyState === 'loading') {
