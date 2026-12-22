@@ -770,6 +770,7 @@ class netatmoIot extends eqLogic {
         $replace = array_merge($replace, $this->buildNrvWidgetVariables());
 
         $html = template_replace($replace, getTemplate('core', $version, 'nrv', self::PLUGIN_ID));
+        $html = translate::exec($html, 'plugins/' . self::PLUGIN_ID . '/core/template/' . $version . '/nrv.html');
         return $this->postToHtml($_version, $html);
     }
 

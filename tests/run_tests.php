@@ -98,6 +98,12 @@ function template_replace(array $replace, string $template): string {
     return str_replace(array_keys($replace), array_values($replace), $template);
 }
 
+class translate {
+    public static function exec(string $content, string $name = '', bool $backslash = false): string {
+        return preg_replace('/\{\{(.*?)\}\}/s', '$1', $content) ?? $content;
+    }
+}
+
 class cmd {
     private static int $nextId = 1;
     public static array $all = [];
@@ -582,10 +588,12 @@ assertTrue(str_contains($nrvHtml, '18.0'), 'NRV widget displays linked room setp
 assertTrue(str_contains($nrvHtml, '50%'), 'NRV widget displays battery percent');
 assertTrue(str_contains($nrvHtml, 'v85'), 'NRV widget displays firmware version');
 assertTrue(!str_contains($nrvHtml, '#room_setpoint#'), 'NRV dashboard template has no unreplaced placeholders');
+assertTrue(!str_contains($nrvHtml, '{{') && !str_contains($nrvHtml, '}}'), 'NRV dashboard template has all {{ }} translated');
 
 $nrvMobileHtml = $nrvEq->toHtml('mobile');
 assertTrue(str_contains($nrvMobileHtml, 'netatmoIot-nrv-mobile'), 'NRV renders dedicated mobile widget');
 assertTrue(str_contains($nrvMobileHtml, '18.2'), 'NRV mobile widget displays room temp');
+assertTrue(!str_contains($nrvMobileHtml, '{{') && !str_contains($nrvMobileHtml, '}}'), 'NRV mobile template has all {{ }} translated');
 
 // Non-NRV eqLogic falls back to standard Jeedom tile
 $thermHtml = $thermEq->toHtml('dashboard');
