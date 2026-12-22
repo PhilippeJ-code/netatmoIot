@@ -1,0 +1,139 @@
+<div class="eqLogic eqLogic-widget #eqLogic_class# #class# netatmoIot-nrv-mobile"
+     data-eqType="#eqType#"
+     data-eqLogic_id="#id#"
+     data-eqLogic_uid="#uid#"
+     data-version="#version#"
+     data-cat="#category#"
+     style="padding:8px 10px;#style#">
+
+  <style>
+    .netatmoIot-nrv-mobile .nrvm-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    .netatmoIot-nrv-mobile .nrvm-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .netatmoIot-nrv-mobile .nrvm-temp {
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .netatmoIot-nrv-mobile .nrvm-sp {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .netatmoIot-nrv-mobile .nrvm-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid rgba(128,128,128,0.35);
+      background: rgba(128,128,128,0.12);
+      color: inherit;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .netatmoIot-nrv-mobile .nrvm-modes {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+    .netatmoIot-nrv-mobile .nrvm-mode {
+      border: 1px solid rgba(128,128,128,0.3);
+      background: rgba(128,128,128,0.1);
+      color: inherit;
+      border-radius: 6px;
+      padding: 4px;
+      font-size: 11px;
+    }
+    .netatmoIot-nrv-mobile .nrvm-mode.is-active {
+      background: #f97316;
+      border-color: #f97316;
+      color: #fff;
+    }
+    .netatmoIot-nrv-mobile .nrvm-foot {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      opacity: 0.85;
+    }
+  </style>
+
+  <div class="nrvm-head">
+    <span>#name_display#</span>
+    <span class="nrvm-refresh" data-cmd_id="#refresh_id#"><i class="fas fa-sync-alt"></i></span>
+  </div>
+
+  <div class="nrvm-main">
+    <div class="nrvm-temp">
+      <span class="nrvm-temp-val">#room_temp#</span>°C
+      <span style="font-size:12px;color:#f97316;margin-left:4px;"><i class="fas fa-fire"></i> #heating_power#%</span>
+    </div>
+    <div class="nrvm-sp #room_controls_hidden#">
+      <button type="button" class="nrvm-btn nrvm-minus">&minus;</button>
+      <strong class="nrvm-sp-val">#room_setpoint#°</strong>
+      <button type="button" class="nrvm-btn nrvm-plus">+</button>
+    </div>
+  </div>
+
+  <div class="nrvm-modes #room_controls_hidden#">
+    <button type="button" class="nrvm-mode #mode_schedule_active#" data-cmd_id="#room_mode_home_id#">{{Auto}}</button>
+    <button type="button" class="nrvm-mode #mode_max_active#" data-cmd_id="#room_mode_max_id#">{{Max}}</button>
+    <button type="button" class="nrvm-mode #mode_off_active#" data-cmd_id="#room_mode_off_id#">{{Off}}</button>
+  </div>
+
+  <div class="nrvm-foot">
+    <span><i class="#battery_icon#"></i> #battery_percent#%</span>
+    <span>RF #rf_strength#</span>
+    <span>#room_mode_label#</span>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.querySelector('.netatmoIot-nrv-mobile[data-eqLogic_uid="#uid#"]');
+      if (!root) return;
+      let sp = parseFloat('#room_setpoint_raw#');
+      if (isNaN(sp)) sp = 20.0;
+      let timer = null;
+
+      function step(delta) {
+        const setTempId = '#room_set_temp_id#';
+        if (!setTempId) return;
+        sp = Math.max(5.0, Math.min(30.0, Math.round((sp + delta) * 2) / 2));
+        const el = root.querySelector('.nrvm-sp-val');
+        if (el) el.textContent = sp.toFixed(1) + '°';
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(function () {
+          jeedom.cmd.execute({ id: setTempId, value: { slider: sp } });
+        }, 500);
+      }
+
+      const minus = root.querySelector('.nrvm-minus');
+      const plus = root.querySelector('.nrvm-plus');
+      if (minus) minus.addEventListener('click', function () { step(-0.5); });
+      if (plus) plus.addEventListener('click', function () { step(0.5); });
+
+      root.querySelectorAll('.nrvm-mode').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (btn.dataset.cmd_id) jeedom.cmd.execute({ id: btn.dataset.cmd_id });
+        });
+      });
+
+      const ref = root.querySelector('.nrvm-refresh');
+      if (ref && ref.dataset.cmd_id) {
+        ref.addEventListener('click', function () {
+          jeedom.cmd.execute({ id: ref.dataset.cmd_id });
+        });
+      }
+    })();
+  </script>
+</div>

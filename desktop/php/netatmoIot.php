@@ -218,6 +218,16 @@ $sections = [
                                     <input type="number" min="0" max="1440" step="15" class="eqLogicAttr form-control" data-l1key="configuration" data-l2key="manual_duration" placeholder="{{Global}}" />
                                 </div>
                             </div>
+                            <div class="form-group netatmoIot-nrv-only" style="display:none;">
+                                <label class="col-sm-4 control-label">{{Widget dédié Vanne}}
+                                    <sup><i class="fas fa-question-circle tooltips" title="{{Affiche le widget graphique dédié Netatmo NRV (température de la pièce, consigne +/-, modes, batterie et signal RF).}}"></i></sup>
+                                </label>
+                                <div class="col-sm-6">
+                                    <label class="checkbox-inline">
+                                        <input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="use_custom_widget" checked />{{Activer}}
+                                    </label>
+                                </div>
+                            </div>
                         </div>
                     </fieldset>
                 </form>

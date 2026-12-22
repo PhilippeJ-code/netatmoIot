@@ -83,6 +83,19 @@ class jeedom {
     public static function getTmpFolder(string $plugin = ''): string {
         return sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'jeedom_test_' . $plugin;
     }
+
+    public static function versionAlias(string $version): string {
+        return $version === 'mview' ? 'mobile' : ($version === 'dview' ? 'dashboard' : $version);
+    }
+}
+
+function getTemplate(string $folder, string $version, string $filename, string $plugin = ''): string {
+    $path = __DIR__ . '/../' . $folder . '/template/' . $version . '/' . $filename . '.html';
+    return is_file($path) ? (string) file_get_contents($path) : '';
+}
+
+function template_replace(array $replace, string $template): string {
+    return str_replace(array_keys($replace), array_values($replace), $template);
 }
 
 class cmd {
@@ -133,6 +146,14 @@ class cmd {
     public function setConfiguration(string $k, $v): void { $this->configuration[$k] = $v; }
     public function getConfiguration(string $k, $default = '') { return $this->configuration[$k] ?? $default; }
     public function setDisplay(string $k, $v): void { $this->display[$k] = $v; }
+
+    public function execCmd($_options = null) {
+        $eq = $this->getEqLogic();
+        if ($eq instanceof eqLogic && array_key_exists($this->logicalId, $eq->cmdValues)) {
+            return $eq->cmdValues[$this->logicalId];
+        }
+        return '';
+    }
 }
 
 class eqLogic {
@@ -227,6 +248,39 @@ class eqLogic {
 
     public function batteryStatus(int $percent): void {
         $this->lastBatteryStatus = $percent;
+    }
+
+    public int $widgetRefreshCount = 0;
+
+    public function refreshWidget(): void {
+        $this->widgetRefreshCount++;
+    }
+
+    public function preToHtml(string $version = 'dashboard'): array {
+        return [
+            '#id#' => (string) $this->id,
+            '#uid#' => 'eqLogic' . $this->id . '__test__',
+            '#eqType#' => $this->eqType_name,
+            '#name_display#' => $this->name,
+            '#object_name#' => '',
+            '#eqLink#' => '#eq-' . $this->id,
+            '#version#' => $version,
+            '#category#' => 'heating',
+            '#custom_layout#' => '',
+            '#eqLogic_class#' => '',
+            '#class#' => '',
+            '#width#' => '260px',
+            '#height#' => '260px',
+            '#style#' => '',
+        ];
+    }
+
+    public function postToHtml(string $version, string $html): string {
+        return $html;
+    }
+
+    public function toHtml($_version = 'dashboard') {
+        return '<default-jeedom-tile id="' . $this->id . '"/>';
     }
 }
 
@@ -510,6 +564,43 @@ $apiCalls = [];
 $setScheduleCmd->execute(['select' => 'sched_2']);
 assertSame('sched_2', $apiCalls[0]['params']['schedule_id'], 'set_schedule calls switchhomeschedule with sched_2');
 assertSame('Vacances', $homeEq->cmdValues['schedule_name'], 'schedule_name updated to Vacances');
+
+// ---------------------------------------------------------------------------
+// Test 4: Dedicated NRV valve widget rendering (dashboard & mobile)
+// ---------------------------------------------------------------------------
+assertSame(4, netatmoIot::computeRfBars(58), 'RF <= 60 => 4 bars');
+assertSame(3, netatmoIot::computeRfBars(68), 'RF 68 => 3 bars');
+assertSame(2, netatmoIot::computeRfBars(75), 'RF 75 => 2 bars');
+assertSame(1, netatmoIot::computeRfBars(92), 'RF 92 => 1 bar');
+assertSame(0, netatmoIot::computeRfBars(null), 'RF null => 0 bars');
+
+$nrvHtml = $nrvEq->toHtml('dashboard');
+assertTrue(str_contains($nrvHtml, 'netatmoIot-nrv-widget'), 'NRV renders dedicated dashboard widget');
+assertTrue(str_contains($nrvHtml, 'Chambre'), 'NRV widget displays linked room name');
+assertTrue(str_contains($nrvHtml, '18.2'), 'NRV widget displays linked room measured temp');
+assertTrue(str_contains($nrvHtml, '18.0'), 'NRV widget displays linked room setpoint');
+assertTrue(str_contains($nrvHtml, '50%'), 'NRV widget displays battery percent');
+assertTrue(str_contains($nrvHtml, 'v85'), 'NRV widget displays firmware version');
+assertTrue(!str_contains($nrvHtml, '#room_setpoint#'), 'NRV dashboard template has no unreplaced placeholders');
+
+$nrvMobileHtml = $nrvEq->toHtml('mobile');
+assertTrue(str_contains($nrvMobileHtml, 'netatmoIot-nrv-mobile'), 'NRV renders dedicated mobile widget');
+assertTrue(str_contains($nrvMobileHtml, '18.2'), 'NRV mobile widget displays room temp');
+
+// Non-NRV eqLogic falls back to standard Jeedom tile
+$thermHtml = $thermEq->toHtml('dashboard');
+assertTrue(str_contains($thermHtml, '<default-jeedom-tile'), 'NATherm1 uses standard Jeedom tile');
+
+// Disabling custom widget on NRV falls back to standard Jeedom tile
+$nrvEq->setConfiguration('use_custom_widget', 0);
+$nrvFallbackHtml = $nrvEq->toHtml('dashboard');
+assertTrue(str_contains($nrvFallbackHtml, '<default-jeedom-tile'), 'NRV falls back to standard tile when use_custom_widget=0');
+
+// Linked room update triggers refreshWidget on attached NRV
+$beforeRefresh = $nrvEq->widgetRefreshCount;
+$chambreSetTemp = $chambreEq->getCmd('action', 'set_temp');
+$chambreSetTemp->execute(['slider' => 20.5]);
+assertTrue($nrvEq->widgetRefreshCount > $beforeRefresh, 'Room setpoint change refreshes linked NRV widget');
 
 echo "\nSummary: {$passed} passed, {$failed} failed.\n";
 exit($failed > 0 ? 1 : 0);

@@ -362,6 +362,8 @@ class netatmoIot extends eqLogic {
             $roomEq->checkAndUpdateCmd('open_window', !empty($roomData['open_window']) ? 1 : 0);
             $roomEq->checkAndUpdateCmd('anticipating', !empty($roomData['anticipating']) ? 1 : 0);
             $roomEq->checkAndUpdateCmd('reachable', array_key_exists('reachable', $roomData) ? (!empty($roomData['reachable']) ? 1 : 0) : 1);
+
+            self::refreshLinkedValvesWidget($homeId, $roomId);
         }
 
         // 2. Update modules
@@ -461,6 +463,46 @@ class netatmoIot extends eqLogic {
         }
 
         return null;
+    }
+
+    /**
+     * Converts Netatmo RF strength (attenuation) to 0..4 signal bars.
+     */
+    public static function computeRfBars(?int $rfStrength): int {
+        if ($rfStrength === null || $rfStrength <= 0) {
+            return 0;
+        }
+        if ($rfStrength <= 60) {
+            return 4;
+        }
+        if ($rfStrength <= 70) {
+            return 3;
+        }
+        if ($rfStrength <= 80) {
+            return 2;
+        }
+        return 1;
+    }
+
+    /**
+     * Refreshes dashboard widget cache for NRV valves attached to a given room.
+     */
+    public static function refreshLinkedValvesWidget(string $homeId, string $roomId): void {
+        if ($homeId === '' || $roomId === '') {
+            return;
+        }
+        foreach (eqLogic::byType(self::PLUGIN_ID, true) as $eq) {
+            if (!$eq instanceof self) {
+                continue;
+            }
+            if ($eq->getConfiguration('device_type', '') !== 'NRV') {
+                continue;
+            }
+            if ((string) $eq->getConfiguration('home_id', '') === $homeId
+                && (string) $eq->getConfiguration('room_id', '') === $roomId) {
+                $eq->refreshWidget();
+            }
+        }
     }
 
     /* ************************* Helpers internes de synchro ************************* */
@@ -709,6 +751,212 @@ class netatmoIot extends eqLogic {
 
         return time() + ($minutes * 60);
     }
+
+    /**
+     * Custom dedicated widget rendering for Netatmo NRV radiator valves.
+     */
+    public function toHtml($_version = 'dashboard') {
+        if ($this->getConfiguration('device_type', '') !== 'NRV'
+            || (int) $this->getConfiguration('use_custom_widget', 1) === 0) {
+            return parent::toHtml($_version);
+        }
+
+        $replace = $this->preToHtml($_version);
+        if (!is_array($replace)) {
+            return $replace;
+        }
+
+        $version = jeedom::versionAlias($_version);
+        $replace = array_merge($replace, $this->buildNrvWidgetVariables());
+
+        $html = template_replace($replace, getTemplate('core', $version, 'nrv', self::PLUGIN_ID));
+        return $this->postToHtml($_version, $html);
+    }
+
+    /**
+     * Builds template placeholder values for the dedicated NRV widget.
+     */
+    public function buildNrvWidgetVariables(): array {
+        $homeId = (string) $this->getConfiguration('home_id', '');
+        $roomId = (string) $this->getConfiguration('room_id', '');
+        $roomName = trim((string) $this->getConfiguration('room_name', ''));
+
+        $roomEq = ($homeId !== '' && $roomId !== '')
+            ? eqLogic::byLogicalId('room_' . $homeId . '_' . $roomId, self::PLUGIN_ID)
+            : null;
+        $hasRoom = $roomEq instanceof self;
+
+        if ($roomName === '' && $hasRoom) {
+            $roomName = $roomEq->getName();
+        }
+        if ($roomName === '') {
+            $roomName = 'Vanne NRV';
+        }
+
+        // NRV module telemetry
+        $reachableVal = $this->readInfoCmdValue('reachable', 1);
+        $isOnline = (int) $reachableVal === 1;
+
+        $batteryPercentRaw = $this->readInfoCmdValue('battery_percent', '');
+        $batteryPercent = is_numeric($batteryPercentRaw) ? max(0, min(100, (int) $batteryPercentRaw)) : null;
+        $batteryState = (string) $this->readInfoCmdValue('battery_state', '--');
+        $batteryLevel = (string) $this->readInfoCmdValue('battery_level', '--');
+
+        $batteryClass = 'nrv-bat-ok';
+        $batteryIcon = 'fas fa-battery-full';
+        if ($batteryPercent !== null) {
+            if ($batteryPercent <= 20) {
+                $batteryClass = 'nrv-bat-low';
+            } elseif ($batteryPercent <= 45) {
+                $batteryClass = 'nrv-bat-warn';
+            }
+            if ($batteryPercent >= 85) {
+                $batteryIcon = 'fas fa-battery-full';
+            } elseif ($batteryPercent >= 60) {
+                $batteryIcon = 'fas fa-battery-three-quarters';
+            } elseif ($batteryPercent >= 35) {
+                $batteryIcon = 'fas fa-battery-half';
+            } elseif ($batteryPercent >= 15) {
+                $batteryIcon = 'fas fa-battery-quarter';
+            } else {
+                $batteryIcon = 'fas fa-battery-empty';
+            }
+        }
+
+        $rfRaw = $this->readInfoCmdValue('rf_strength', '');
+        $rfInt = is_numeric($rfRaw) ? (int) $rfRaw : null;
+        $rfBars = self::computeRfBars($rfInt);
+
+        $fwRaw = trim((string) $this->readInfoCmdValue('firmware_revision', ''));
+        $fwDisplay = $fwRaw !== '' ? ('v' . $fwRaw) : '';
+
+        $anticipating = (int) $this->readInfoCmdValue('anticipating', 0) === 1;
+
+        // Linked room values & actions
+        $roomTempStr = '--';
+        $roomSetpointStr = '--';
+        $roomSetpointRaw = '';
+        $einkDisplay = '--°';
+        $roomMode = '';
+        $heatingPower = 0;
+        $openWindow = false;
+
+        $roomCmdIds = [
+            'temp' => '',
+            'setpoint' => '',
+            'mode' => '',
+            'heating_power' => '',
+            'open_window' => '',
+            'set_temp' => '',
+            'mode_home' => '',
+            'mode_max' => '',
+            'mode_off' => '',
+        ];
+
+        if ($hasRoom) {
+            $tempVal = $roomEq->readInfoCmdValue('therm_measured_temperature', '');
+            if (is_numeric($tempVal)) {
+                $roomTempStr = number_format((float) $tempVal, 1, '.', '');
+            }
+
+            $spVal = $roomEq->readInfoCmdValue('therm_setpoint_temperature', '');
+            if (is_numeric($spVal)) {
+                $roomSetpointStr = number_format((float) $spVal, 1, '.', '');
+                $roomSetpointRaw = $roomSetpointStr;
+                $einkDisplay = $roomSetpointStr . '°';
+            }
+
+            $roomMode = strtolower((string) $roomEq->readInfoCmdValue('therm_setpoint_mode', ''));
+            $heatingPowerRaw = $roomEq->readInfoCmdValue('heating_power_request', 0);
+            $heatingPower = is_numeric($heatingPowerRaw) ? max(0, min(100, (int) $heatingPowerRaw)) : 0;
+            $openWindow = (int) $roomEq->readInfoCmdValue('open_window', 0) === 1;
+            if (!$anticipating) {
+                $anticipating = (int) $roomEq->readInfoCmdValue('anticipating', 0) === 1;
+            }
+
+            $roomCmdIds = [
+                'temp' => $roomEq->readCmdId('therm_measured_temperature'),
+                'setpoint' => $roomEq->readCmdId('therm_setpoint_temperature'),
+                'mode' => $roomEq->readCmdId('therm_setpoint_mode'),
+                'heating_power' => $roomEq->readCmdId('heating_power_request'),
+                'open_window' => $roomEq->readCmdId('open_window'),
+                'set_temp' => $roomEq->readCmdId('set_temp'),
+                'mode_home' => $roomEq->readCmdId('mode_home'),
+                'mode_max' => $roomEq->readCmdId('mode_max'),
+                'mode_off' => $roomEq->readCmdId('mode_off'),
+            ];
+        }
+
+        $modeLabels = [
+            'schedule' => 'Planning',
+            'home' => 'Planning',
+            'manual' => 'Manuel',
+            'max' => 'Max',
+            'off' => 'Off',
+            'away' => 'Absent',
+            'hg' => 'Hors-gel',
+        ];
+
+        return [
+            '#room_name#' => htmlspecialchars($roomName, ENT_QUOTES, 'UTF-8'),
+            '#reachable_class#' => $isOnline ? '' : 'is-offline',
+            '#reachable_title#' => $isOnline ? 'En ligne' : 'Hors ligne',
+            '#heating_class#' => $heatingPower > 0 ? 'is-heating' : '',
+            '#eink_display#' => $einkDisplay,
+            '#room_temp#' => $roomTempStr,
+            '#heating_power#' => (string) $heatingPower,
+            '#room_setpoint#' => $roomSetpointStr,
+            '#room_setpoint_raw#' => $roomSetpointRaw,
+            '#room_mode_label#' => $modeLabels[$roomMode] ?? ($roomMode !== '' ? htmlspecialchars($roomMode, ENT_QUOTES, 'UTF-8') : '--'),
+            '#mode_schedule_active#' => in_array($roomMode, ['schedule', 'home'], true) ? 'is-active' : '',
+            '#mode_max_active#' => $roomMode === 'max' ? 'is-active' : '',
+            '#mode_off_active#' => $roomMode === 'off' ? 'is-active' : '',
+            '#open_window_hidden#' => $openWindow ? '' : 'hidden',
+            '#anticipating_hidden#' => $anticipating ? '' : 'hidden',
+            '#room_controls_hidden#' => $hasRoom ? '' : 'hidden',
+            '#no_room_hidden#' => $hasRoom ? 'hidden' : '',
+            '#battery_percent#' => $batteryPercent !== null ? (string) $batteryPercent : '--',
+            '#battery_state#' => htmlspecialchars($batteryState, ENT_QUOTES, 'UTF-8'),
+            '#battery_level#' => htmlspecialchars($batteryLevel, ENT_QUOTES, 'UTF-8'),
+            '#battery_class#' => $batteryClass,
+            '#battery_icon#' => $batteryIcon,
+            '#rf_strength#' => $rfInt !== null ? (string) $rfInt : '--',
+            '#rf_bars#' => (string) $rfBars,
+            '#rf_bar_1#' => $rfBars >= 1 ? 'on' : '',
+            '#rf_bar_2#' => $rfBars >= 2 ? 'on' : '',
+            '#rf_bar_3#' => $rfBars >= 3 ? 'on' : '',
+            '#rf_bar_4#' => $rfBars >= 4 ? 'on' : '',
+            '#firmware_display#' => htmlspecialchars($fwDisplay, ENT_QUOTES, 'UTF-8'),
+            '#refresh_id#' => $this->readCmdId('refresh'),
+            '#reachable_id#' => $this->readCmdId('reachable'),
+            '#battery_percent_id#' => $this->readCmdId('battery_percent'),
+            '#rf_strength_id#' => $this->readCmdId('rf_strength'),
+            '#anticipating_id#' => $this->readCmdId('anticipating'),
+            '#room_temp_id#' => $roomCmdIds['temp'],
+            '#room_setpoint_id#' => $roomCmdIds['setpoint'],
+            '#room_mode_id#' => $roomCmdIds['mode'],
+            '#room_heating_power_id#' => $roomCmdIds['heating_power'],
+            '#room_open_window_id#' => $roomCmdIds['open_window'],
+            '#room_set_temp_id#' => $roomCmdIds['set_temp'],
+            '#room_mode_home_id#' => $roomCmdIds['mode_home'],
+            '#room_mode_max_id#' => $roomCmdIds['mode_max'],
+            '#room_mode_off_id#' => $roomCmdIds['mode_off'],
+        ];
+    }
+
+    private function readInfoCmdValue(string $logicalId, $default = '') {
+        $cmd = $this->getCmd('info', $logicalId);
+        if (!$cmd instanceof cmd) {
+            return $default;
+        }
+        $val = $cmd->execCmd();
+        return ($val === null || $val === '') ? $default : $val;
+    }
+
+    private function readCmdId(string $logicalId): string {
+        $cmd = $this->getCmd(null, $logicalId);
+        return ($cmd instanceof cmd && $cmd->getId() !== null) ? (string) $cmd->getId() : '';
+    }
 }
 
 class netatmoIotCmd extends cmd {
@@ -796,6 +1044,7 @@ class netatmoIotCmd extends cmd {
                     if ($endTime !== null) {
                         $eqLogic->checkAndUpdateCmd('therm_setpoint_end_time', date('Y-m-d H:i', $endTime));
                     }
+                    netatmoIot::refreshLinkedValvesWidget($homeId, $roomId);
                     return null;
 
                 case 'mode_home':

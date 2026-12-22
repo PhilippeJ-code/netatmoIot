@@ -107,6 +107,15 @@ function printEqLogic(_eqLogic) {
     document.querySelectorAll('.netatmoIot-room-only').forEach(function (el) {
         el.style.display = (deviceType === 'room') ? '' : 'none';
     });
+    document.querySelectorAll('.netatmoIot-nrv-only').forEach(function (el) {
+        el.style.display = (deviceType === 'NRV') ? '' : 'none';
+        if (deviceType === 'NRV') {
+            const cb = el.querySelector('input[data-l2key="use_custom_widget"]');
+            if (cb && (!_eqLogic.configuration || typeof _eqLogic.configuration.use_custom_widget === 'undefined' || _eqLogic.configuration.use_custom_widget === '')) {
+                cb.checked = true;
+            }
+        }
+    });
 }
 
 function addCmdToTable(_cmd) {
