@@ -595,62 +595,79 @@
         });
       });
 
-      // Live updates from Jeedom event bus
-      if (typeof jeedom !== 'undefined' && jeedom.cmd && typeof jeedom.cmd.addUpdateFunction === 'function') {
-        if (ids.reachable) {
-          jeedom.cmd.addUpdateFunction(ids.reachable, function (_opt) {
-            const dot = root.querySelector('.nrv-status-dot');
-            if (dot) dot.classList.toggle('is-offline', parseInt(_opt.display_value, 10) !== 1);
-          });
-        }
-        if (ids.batteryPercent) {
-          jeedom.cmd.addUpdateFunction(ids.batteryPercent, function (_opt) {
-            updateBatteryUI(_opt.display_value);
-          });
-        }
-        if (ids.rfStrength) {
-          jeedom.cmd.addUpdateFunction(ids.rfStrength, function (_opt) {
-            updateRfUI(_opt.display_value);
-          });
-        }
-        if (ids.anticipating) {
-          jeedom.cmd.addUpdateFunction(ids.anticipating, function (_opt) {
-            const badge = root.querySelector('.nrv-badge-anticip');
-            if (badge) badge.classList.toggle('hidden', parseInt(_opt.display_value, 10) !== 1);
-          });
-        }
-        if (ids.roomTemp) {
-          jeedom.cmd.addUpdateFunction(ids.roomTemp, function (_opt) {
-            const el = root.querySelector('.nrv-measured-val');
-            if (el) el.textContent = formatTemp(_opt.display_value);
-          });
-        }
-        if (ids.roomSetpoint) {
-          jeedom.cmd.addUpdateFunction(ids.roomSetpoint, function (_opt) {
-            const val = parseFloat(_opt.display_value);
-            if (!isNaN(val)) {
-              currentSetpoint = val;
-              updateSetpointDisplay(val);
+      // Live updates from Jeedom event bus (safe for multiple NRVs in the same room + paired room tile)
+      function subscribeCmd(cmdId, handler) {
+        if (!cmdId || typeof jeedom === 'undefined' || !jeedom.cmd || typeof jeedom.cmd.addUpdateFunction !== 'function') return;
+        window._netatmoIotCmdBus = window._netatmoIotCmdBus || {};
+        let entry = window._netatmoIotCmdBus[cmdId];
+
+        function installDispatcher(busEntry) {
+          const dispatcher = function (_opt) {
+            if (typeof busEntry.prev === 'function') {
+              try { busEntry.prev(_opt); } catch (e) {}
             }
-          });
+            busEntry.listeners.forEach(function (item, key) {
+              if (!document.contains(item.root)) {
+                busEntry.listeners.delete(key);
+                return;
+              }
+              try { item.fn(_opt); } catch (e) {}
+            });
+          };
+          dispatcher._isNetatmoIotBus = true;
+          jeedom.cmd.addUpdateFunction(cmdId, dispatcher);
         }
-        if (ids.roomMode) {
-          jeedom.cmd.addUpdateFunction(ids.roomMode, function (_opt) {
-            updateModeUI(_opt.display_value);
-          });
+
+        if (!entry) {
+          const prev = (jeedom.cmd.update && typeof jeedom.cmd.update[cmdId] === 'function' && !jeedom.cmd.update[cmdId]._isNetatmoIotBus)
+            ? jeedom.cmd.update[cmdId]
+            : null;
+          entry = { prev: prev, listeners: new Map() };
+          window._netatmoIotCmdBus[cmdId] = entry;
+          installDispatcher(entry);
+        } else if (jeedom.cmd.update && typeof jeedom.cmd.update[cmdId] === 'function' && !jeedom.cmd.update[cmdId]._isNetatmoIotBus) {
+          entry.prev = jeedom.cmd.update[cmdId];
+          installDispatcher(entry);
         }
-        if (ids.roomHeatingPower) {
-          jeedom.cmd.addUpdateFunction(ids.roomHeatingPower, function (_opt) {
-            updateHeatingUI(_opt.display_value);
-          });
-        }
-        if (ids.roomOpenWindow) {
-          jeedom.cmd.addUpdateFunction(ids.roomOpenWindow, function (_opt) {
-            const badge = root.querySelector('.nrv-badge-window');
-            if (badge) badge.classList.toggle('hidden', parseInt(_opt.display_value, 10) !== 1);
-          });
-        }
+
+        entry.listeners.set('#uid#', { root: root, fn: handler });
       }
+
+      subscribeCmd(ids.reachable, function (_opt) {
+        const dot = root.querySelector('.nrv-status-dot');
+        if (dot) dot.classList.toggle('is-offline', parseInt(_opt.display_value, 10) !== 1);
+      });
+      subscribeCmd(ids.batteryPercent, function (_opt) {
+        updateBatteryUI(_opt.display_value);
+      });
+      subscribeCmd(ids.rfStrength, function (_opt) {
+        updateRfUI(_opt.display_value);
+      });
+      subscribeCmd(ids.anticipating, function (_opt) {
+        const badge = root.querySelector('.nrv-badge-anticip');
+        if (badge) badge.classList.toggle('hidden', parseInt(_opt.display_value, 10) !== 1);
+      });
+      subscribeCmd(ids.roomTemp, function (_opt) {
+        const el = root.querySelector('.nrv-measured-val');
+        if (el) el.textContent = formatTemp(_opt.display_value);
+      });
+      subscribeCmd(ids.roomSetpoint, function (_opt) {
+        const val = parseFloat(_opt.display_value);
+        if (!isNaN(val)) {
+          currentSetpoint = val;
+          updateSetpointDisplay(val);
+        }
+      });
+      subscribeCmd(ids.roomMode, function (_opt) {
+        updateModeUI(_opt.display_value);
+      });
+      subscribeCmd(ids.roomHeatingPower, function (_opt) {
+        updateHeatingUI(_opt.display_value);
+      });
+      subscribeCmd(ids.roomOpenWindow, function (_opt) {
+        const badge = root.querySelector('.nrv-badge-window');
+        if (badge) badge.classList.toggle('hidden', parseInt(_opt.display_value, 10) !== 1);
+      });
     })();
   </script>
 </div>

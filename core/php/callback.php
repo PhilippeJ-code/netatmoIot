@@ -130,7 +130,7 @@ header('Content-Type: text/html; charset=utf-8');
     <script>
         if (window.opener && !window.opener.closed) {
             try {
-                window.opener.postMessage({ type: 'netatmoIot:oauth_connected' }, '*');
+                window.opener.postMessage({ type: 'netatmoIot:oauth_connected' }, window.location.origin);
             } catch (e) {}
         }
     </script>

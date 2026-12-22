@@ -35,6 +35,9 @@ function netatmoIot_update(): void {
     foreach (eqLogic::byType('netatmoIot') as $eqLogic) {
         if ($eqLogic instanceof netatmoIot) {
             $eqLogic->applyDeviceConfig();
+            if (method_exists($eqLogic, 'emptyCacheWidget')) {
+                $eqLogic->emptyCacheWidget();
+            }
         }
     }
 }

@@ -80,6 +80,9 @@
       font-size: 11px;
       opacity: 0.85;
     }
+    .netatmoIot-nrv-mobile .hidden {
+      display: none !important;
+    }
   </style>
 
   <div class="nrvm-head">
@@ -90,7 +93,7 @@
   <div class="nrvm-main">
     <div class="nrvm-temp">
       <span class="nrvm-temp-val">#room_temp#</span>°C
-      <span style="font-size:12px;color:#f97316;margin-left:4px;"><i class="fas fa-fire"></i> #heating_power#%</span>
+      <span style="font-size:12px;color:#f97316;margin-left:4px;"><i class="fas fa-fire"></i> <span class="nrvm-heat-val">#heating_power#</span>%</span>
     </div>
     <div class="nrvm-sp #room_controls_hidden#">
       <button type="button" class="nrvm-btn nrvm-minus">&minus;</button>
@@ -100,15 +103,15 @@
   </div>
 
   <div class="nrvm-modes #room_controls_hidden#">
-    <button type="button" class="nrvm-mode #mode_schedule_active#" data-cmd_id="#room_mode_home_id#">{{Auto}}</button>
-    <button type="button" class="nrvm-mode #mode_max_active#" data-cmd_id="#room_mode_max_id#">{{Max}}</button>
-    <button type="button" class="nrvm-mode #mode_off_active#" data-cmd_id="#room_mode_off_id#">{{Off}}</button>
+    <button type="button" class="nrvm-mode #mode_schedule_active#" data-mode="schedule" data-cmd_id="#room_mode_home_id#">{{Auto}}</button>
+    <button type="button" class="nrvm-mode #mode_max_active#" data-mode="max" data-cmd_id="#room_mode_max_id#">{{Max}}</button>
+    <button type="button" class="nrvm-mode #mode_off_active#" data-mode="off" data-cmd_id="#room_mode_off_id#">{{Off}}</button>
   </div>
 
   <div class="nrvm-foot">
-    <span><i class="#battery_icon#"></i> #battery_percent#%</span>
-    <span>RF #rf_strength#</span>
-    <span>#room_mode_label#</span>
+    <span><i class="#battery_icon#"></i> <span class="nrvm-bat-val">#battery_percent#</span>%</span>
+    <span>RF <span class="nrvm-rf-val">#rf_strength#</span></span>
+    <span class="nrvm-mode-label">#room_mode_label#</span>
   </div>
 
   <script>
@@ -119,12 +122,33 @@
       if (isNaN(sp)) sp = 20.0;
       let timer = null;
 
+      const modeLabels = {
+        schedule: '{{Planning}}',
+        manual: '{{Manuel}}',
+        max: '{{Max}}',
+        off: '{{Off}}',
+        away: '{{Absent}}',
+        hg: '{{Hors-gel}}',
+        home: '{{Planning}}'
+      };
+
+      function updateMode(mode) {
+        const m = String(mode || '').toLowerCase();
+        const lbl = root.querySelector('.nrvm-mode-label');
+        if (lbl) lbl.textContent = modeLabels[m] || m || '--';
+        root.querySelectorAll('.nrvm-mode').forEach(function (btn) {
+          const target = btn.dataset.mode;
+          btn.classList.toggle('is-active', (target === 'schedule' && (m === 'schedule' || m === 'home')) || target === m);
+        });
+      }
+
       function step(delta) {
         const setTempId = '#room_set_temp_id#';
         if (!setTempId) return;
         sp = Math.max(5.0, Math.min(30.0, Math.round((sp + delta) * 2) / 2));
         const el = root.querySelector('.nrvm-sp-val');
         if (el) el.textContent = sp.toFixed(1) + '°';
+        updateMode('manual');
         if (timer) clearTimeout(timer);
         timer = setTimeout(function () {
           jeedom.cmd.execute({ id: setTempId, value: { slider: sp } });
@@ -138,7 +162,10 @@
 
       root.querySelectorAll('.nrvm-mode').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          if (btn.dataset.cmd_id) jeedom.cmd.execute({ id: btn.dataset.cmd_id });
+          if (btn.dataset.cmd_id) {
+            updateMode(btn.dataset.mode);
+            jeedom.cmd.execute({ id: btn.dataset.cmd_id });
+          }
         });
       });
 
@@ -148,6 +175,69 @@
           jeedom.cmd.execute({ id: ref.dataset.cmd_id });
         });
       }
+
+      function subscribeCmd(cmdId, handler) {
+        if (!cmdId || typeof jeedom === 'undefined' || !jeedom.cmd || typeof jeedom.cmd.addUpdateFunction !== 'function') return;
+        window._netatmoIotCmdBus = window._netatmoIotCmdBus || {};
+        let entry = window._netatmoIotCmdBus[cmdId];
+        function installDispatcher(busEntry) {
+          const dispatcher = function (_opt) {
+            if (typeof busEntry.prev === 'function') {
+              try { busEntry.prev(_opt); } catch (e) {}
+            }
+            busEntry.listeners.forEach(function (item, key) {
+              if (!document.contains(item.root)) {
+                busEntry.listeners.delete(key);
+                return;
+              }
+              try { item.fn(_opt); } catch (e) {}
+            });
+          };
+          dispatcher._isNetatmoIotBus = true;
+          jeedom.cmd.addUpdateFunction(cmdId, dispatcher);
+        }
+        if (!entry) {
+          const prev = (jeedom.cmd.update && typeof jeedom.cmd.update[cmdId] === 'function' && !jeedom.cmd.update[cmdId]._isNetatmoIotBus)
+            ? jeedom.cmd.update[cmdId]
+            : null;
+          entry = { prev: prev, listeners: new Map() };
+          window._netatmoIotCmdBus[cmdId] = entry;
+          installDispatcher(entry);
+        } else if (jeedom.cmd.update && typeof jeedom.cmd.update[cmdId] === 'function' && !jeedom.cmd.update[cmdId]._isNetatmoIotBus) {
+          entry.prev = jeedom.cmd.update[cmdId];
+          installDispatcher(entry);
+        }
+        entry.listeners.set('#uid#', { root: root, fn: handler });
+      }
+
+      subscribeCmd('#room_temp_id#', function (_opt) {
+        const num = parseFloat(_opt.display_value);
+        const el = root.querySelector('.nrvm-temp-val');
+        if (el) el.textContent = isNaN(num) ? '--' : num.toFixed(1);
+      });
+      subscribeCmd('#room_setpoint_id#', function (_opt) {
+        const num = parseFloat(_opt.display_value);
+        if (!isNaN(num)) {
+          sp = num;
+          const el = root.querySelector('.nrvm-sp-val');
+          if (el) el.textContent = num.toFixed(1) + '°';
+        }
+      });
+      subscribeCmd('#room_mode_id#', function (_opt) {
+        updateMode(_opt.display_value);
+      });
+      subscribeCmd('#room_heating_power_id#', function (_opt) {
+        const el = root.querySelector('.nrvm-heat-val');
+        if (el) el.textContent = String(parseInt(_opt.display_value, 10) || 0);
+      });
+      subscribeCmd('#battery_percent_id#', function (_opt) {
+        const el = root.querySelector('.nrvm-bat-val');
+        if (el) el.textContent = String(parseInt(_opt.display_value, 10) || 0);
+      });
+      subscribeCmd('#rf_strength_id#', function (_opt) {
+        const el = root.querySelector('.nrvm-rf-val');
+        if (el) el.textContent = String(_opt.display_value ?? '--');
+      });
     })();
   </script>
 </div>

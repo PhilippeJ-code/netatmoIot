@@ -326,3 +326,11 @@ foreach ($eqLogics as $eqLogic) {
         <?php endif; ?>
     </tbody>
 </table>
+
+<script>
+(function () {
+    if (typeof jeedomUtils !== 'undefined' && typeof jeedomUtils.initTableSorter === 'function') {
+        jeedomUtils.initTableSorter();
+    }
+})();
+</script>

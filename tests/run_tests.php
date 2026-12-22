@@ -257,9 +257,23 @@ class eqLogic {
     }
 
     public int $widgetRefreshCount = 0;
+    public int $emptyCacheWidgetCount = 0;
+    public array $statuses = [];
 
     public function refreshWidget(): void {
         $this->widgetRefreshCount++;
+    }
+
+    public function emptyCacheWidget(): void {
+        $this->emptyCacheWidgetCount++;
+    }
+
+    public function setStatus(string $key, $value): void {
+        $this->statuses[$key] = $value;
+    }
+
+    public function getStatus(string $key, $default = '') {
+        return $this->statuses[$key] ?? $default;
     }
 
     public function preToHtml(string $version = 'dashboard'): array {
@@ -564,12 +578,21 @@ assertSame(21.5, $salonEq->cmdValues['therm_setpoint_temperature'], 'Salon setpo
 $apiCalls = [];
 $modeAwayCmd = $homeEq->getCmd('action', 'mode_away');
 $modeAwayCmd->execute();
+assertSame(1, count($apiCalls), 'mode_away performs single API call (no stale homestatus overwrite)');
 assertSame('away', $apiCalls[0]['params']['mode'], 'mode_away calls setthermmode with mode=away');
+assertSame('away', $homeEq->cmdValues['therm_mode'], 'home therm_mode remains away');
 
 $apiCalls = [];
 $setScheduleCmd->execute(['select' => 'sched_2']);
+assertSame(1, count($apiCalls), 'set_schedule performs single API call');
 assertSame('sched_2', $apiCalls[0]['params']['schedule_id'], 'set_schedule calls switchhomeschedule with sched_2');
 assertSame('Vacances', $homeEq->cmdValues['schedule_name'], 'schedule_name updated to Vacances');
+
+// Verify lastCommunication is recorded on reachable equipments
+assertTrue($salonEq->getStatus('lastCommunication', '') !== '', 'Reachable room records lastCommunication');
+assertTrue($nrvEq->getStatus('lastCommunication', '') !== '', 'Reachable NRV records lastCommunication');
+assertTrue($homeEq->getStatus('lastCommunication', '') !== '', 'Home records lastCommunication');
+assertTrue($nrvEq->emptyCacheWidgetCount > 0, 'postSave invalidates widget cache via emptyCacheWidget');
 
 // ---------------------------------------------------------------------------
 // Test 4: Dedicated NRV valve widget rendering (dashboard & mobile)
@@ -609,6 +632,75 @@ $beforeRefresh = $nrvEq->widgetRefreshCount;
 $chambreSetTemp = $chambreEq->getCmd('action', 'set_temp');
 $chambreSetTemp->execute(['slider' => 20.5]);
 assertTrue($nrvEq->widgetRefreshCount > $beforeRefresh, 'Room setpoint change refreshes linked NRV widget');
+
+// ---------------------------------------------------------------------------
+// Test 5: HTTP 401 retry, HTTP 429 rate-limit, invalid_grant alert & Cron gating
+// ---------------------------------------------------------------------------
+eqLogic::resetAll();
+config::save('client_id', 'cid', 'netatmoIot');
+config::save('client_secret', 'csec', 'netatmoIot');
+config::save('access_token', 'stale_token', 'netatmoIot');
+config::save('refresh_token', 'valid_refresh', 'netatmoIot');
+config::save('expires_at', time() + 3600, 'netatmoIot');
+
+$attempt = 0;
+$retryClient = new netatmoIotClient(function (string $method, string $url, array $params, array $headers) use (&$attempt): array {
+    if ($url === netatmoIotClient::OAUTH_TOKEN_URL) {
+        return [
+            'status' => 200,
+            'error' => '',
+            'body' => json_encode([
+                'access_token' => 'fresh_token_after_401',
+                'refresh_token' => 'rotated_refresh_after_401',
+                'expires_in' => 10800,
+            ]),
+        ];
+    }
+    $attempt++;
+    if ($attempt === 1) {
+        return ['status' => 401, 'error' => '', 'body' => json_encode(['error' => ['code' => 2, 'message' => 'Invalid access token']])];
+    }
+    return ['status' => 200, 'error' => '', 'body' => json_encode(['status' => 'ok', 'body' => ['homes' => []]])];
+});
+
+$res401 = $retryClient->getHomesData();
+assertSame('ok', $res401['status'] ?? '', 'HTTP 401 triggers refresh and succeeds on retry');
+assertSame('fresh_token_after_401', config::byKey('access_token', 'netatmoIot'), 'Access token updated after 401 retry');
+
+// HTTP 429 rate limit
+$rateLimitClient = new netatmoIotClient(fn(): array => ['status' => 429, 'error' => '', 'body' => '{}']);
+$got429 = false;
+try {
+    $rateLimitClient->getHomesData();
+} catch (RuntimeException $e) {
+    $got429 = str_contains($e->getMessage(), '429');
+}
+assertTrue($got429, 'HTTP 429 throws explicit quota exception');
+
+// OAuth invalid_grant adds Jeedom alert message
+$revokedClient = new netatmoIotClient(fn(): array => [
+    'status' => 400,
+    'error' => '',
+    'body' => json_encode(['error' => 'invalid_grant', 'error_description' => 'Refresh token revoked']),
+]);
+$gotRevoked = false;
+try {
+    $revokedClient->refreshAccessToken(true);
+} catch (RuntimeException $e) {
+    $gotRevoked = str_contains($e->getMessage(), 'invalid_grant');
+}
+assertTrue($gotRevoked, 'Revoked refresh token raises invalid_grant exception');
+assertTrue(count(message::$entries) === 1 && message::$entries[0][2] === 'oauth_expired', 'invalid_grant adds oauth_expired alert to Jeedom message center');
+
+// Cron gating check
+config::save('refresh_cron', 'cron30', 'netatmoIot');
+$cronCalled = false;
+netatmoIot::setClient(new netatmoIotClient(function () use (&$cronCalled): array {
+    $cronCalled = true;
+    return ['status' => 200, 'error' => '', 'body' => json_encode(['status' => 'ok', 'body' => ['home' => ['id' => 'h1', 'rooms' => [], 'modules' => []]]])];
+}));
+netatmoIot::cron15();
+assertTrue(!$cronCalled, 'cron15 does nothing when refresh_cron is cron30');
 
 echo "\nSummary: {$passed} passed, {$failed} failed.\n";
 exit($failed > 0 ? 1 : 0);

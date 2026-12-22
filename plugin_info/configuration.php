@@ -155,21 +155,51 @@ $redirectUri = netatmoIotClient::getRedirectUri();
 
 <script>
 (function () {
+    function showAjaxError(request, status, error) {
+        if (request && typeof request === 'object' && request.message) {
+            jeedomUtils.showAlert({ message: request.message, level: 'danger' });
+            return;
+        }
+        if (typeof handleAjaxError === 'function') {
+            handleAjaxError(request, status, error);
+            return;
+        }
+        jeedomUtils.showAlert({ message: error || status || '{{Erreur de communication avec le serveur}}', level: 'danger' });
+    }
+
     function renderConnectionStatus(status) {
         const container = document.getElementById('netatmoIot_connection_status');
         if (!container) return;
 
+        container.textContent = '';
+
         if (status && status.connected) {
-            let html = '<span class="label label-success"><i class="fas fa-check-circle"></i> {{Connecté}}</span>';
+            const badge = document.createElement('span');
+            badge.className = 'label label-success';
+            badge.innerHTML = '<i class="fas fa-check-circle"></i> ';
+            badge.appendChild(document.createTextNode('{{Connecté}}'));
+            container.appendChild(badge);
+
             if (status.expires_at_formatted) {
-                html += '<span class="help-inline" style="margin-left: 8px;">{{Expiration du jeton}} : ' + status.expires_at_formatted + '</span>';
+                const exp = document.createElement('span');
+                exp.className = 'help-inline';
+                exp.style.marginLeft = '8px';
+                exp.textContent = '{{Expiration du jeton}} : ' + String(status.expires_at_formatted);
+                container.appendChild(exp);
             }
             if (status.scope) {
-                html += '<div><small>Scopes : ' + status.scope + '</small></div>';
+                const scopeDiv = document.createElement('div');
+                const small = document.createElement('small');
+                small.textContent = 'Scopes : ' + String(status.scope);
+                scopeDiv.appendChild(small);
+                container.appendChild(scopeDiv);
             }
-            container.innerHTML = html;
         } else {
-            container.innerHTML = '<span class="label label-danger"><i class="fas fa-times-circle"></i> {{Non connecté}}</span>';
+            const badge = document.createElement('span');
+            badge.className = 'label label-danger';
+            badge.innerHTML = '<i class="fas fa-times-circle"></i> ';
+            badge.appendChild(document.createTextNode('{{Non connecté}}'));
+            container.appendChild(badge);
         }
     }
 
@@ -230,9 +260,7 @@ $redirectUri = netatmoIotClient::getRedirectUri();
                     redirect_uri_override: redirectOverride
                 },
                 dataType: 'json',
-                error: function (request, status, error) {
-                    handleAjaxError(request, status, error);
-                },
+                error: showAjaxError,
                 success: function (data) {
                     if (data.state !== 'ok') {
                         jeedomUtils.showAlert({ message: data.result, level: 'danger' });
@@ -256,9 +284,7 @@ $redirectUri = netatmoIotClient::getRedirectUri();
                 url: 'plugins/netatmoIot/core/ajax/netatmoIot.ajax.php',
                 data: { action: 'refreshToken' },
                 dataType: 'json',
-                error: function (request, status, error) {
-                    handleAjaxError(request, status, error);
-                },
+                error: showAjaxError,
                 success: function (data) {
                     if (data.state !== 'ok') {
                         jeedomUtils.showAlert({ message: data.result, level: 'danger' });
@@ -280,13 +306,7 @@ $redirectUri = netatmoIotClient::getRedirectUri();
                 url: 'plugins/netatmoIot/core/ajax/netatmoIot.ajax.php',
                 data: { action: 'sync' },
                 dataType: 'json',
-                error: function (request, status, error) {
-                    if (typeof handleAjaxError === 'function') {
-                        handleAjaxError(request, status, error);
-                    } else {
-                        jeedomUtils.showAlert({ message: (request && request.message) || error || status, level: 'danger' });
-                    }
-                },
+                error: showAjaxError,
                 success: function (data) {
                     if (data.state !== 'ok') {
                         jeedomUtils.showAlert({ message: data.result, level: 'danger' });
@@ -313,9 +333,7 @@ $redirectUri = netatmoIotClient::getRedirectUri();
                 url: 'plugins/netatmoIot/core/ajax/netatmoIot.ajax.php',
                 data: { action: 'disconnect' },
                 dataType: 'json',
-                error: function (request, status, error) {
-                    handleAjaxError(request, status, error);
-                },
+                error: showAjaxError,
                 success: function (data) {
                     if (data.state !== 'ok') {
                         jeedomUtils.showAlert({ message: data.result, level: 'danger' });
@@ -328,11 +346,18 @@ $redirectUri = netatmoIotClient::getRedirectUri();
         });
     }
 
-    window.addEventListener('message', function (event) {
-        if (event && event.data && event.data.type === 'netatmoIot:oauth_connected') {
+    if (window._netatmoIotOAuthMessageHandler) {
+        window.removeEventListener('message', window._netatmoIotOAuthMessageHandler);
+    }
+    window._netatmoIotOAuthMessageHandler = function (event) {
+        if (!event || event.origin !== window.location.origin) {
+            return;
+        }
+        if (event.data && event.data.type === 'netatmoIot:oauth_connected') {
             reloadConnectionStatus();
             jeedomUtils.showAlert({ message: '{{Connexion Netatmo validée ! Vous pouvez maintenant synchroniser vos équipements.}}', level: 'success' });
         }
-    });
+    };
+    window.addEventListener('message', window._netatmoIotOAuthMessageHandler);
 })();
 </script>

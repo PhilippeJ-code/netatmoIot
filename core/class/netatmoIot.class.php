@@ -321,8 +321,10 @@ class netatmoIot extends eqLogic {
 
         cache::set($cooldownKey, time(), 300);
 
+        $now = date('Y-m-d H:i:s');
         $heatingRoomsCount = 0;
         $observedRoomModes = [];
+        $updatedRoomIds = [];
 
         // 1. Update rooms
         foreach (($homeStatus['rooms'] ?? []) as $roomData) {
@@ -357,13 +359,17 @@ class netatmoIot extends eqLogic {
             $endTime = (int) ($roomData['therm_setpoint_end_time'] ?? 0);
             $roomEq->checkAndUpdateCmd('therm_setpoint_end_time', $endTime > 0 ? date('Y-m-d H:i', $endTime) : '');
 
+            $roomReachable = array_key_exists('reachable', $roomData) ? (!empty($roomData['reachable']) ? 1 : 0) : 1;
             $roomEq->checkAndUpdateCmd('heating_power_request', $heatingPower);
             $roomEq->checkAndUpdateCmd('heating_state', $heatingPower > 0 ? 1 : 0);
             $roomEq->checkAndUpdateCmd('open_window', !empty($roomData['open_window']) ? 1 : 0);
             $roomEq->checkAndUpdateCmd('anticipating', !empty($roomData['anticipating']) ? 1 : 0);
-            $roomEq->checkAndUpdateCmd('reachable', array_key_exists('reachable', $roomData) ? (!empty($roomData['reachable']) ? 1 : 0) : 1);
+            $roomEq->checkAndUpdateCmd('reachable', $roomReachable);
 
-            self::refreshLinkedValvesWidget($homeId, $roomId);
+            if ($roomReachable === 1) {
+                $roomEq->setStatus('lastCommunication', $now);
+            }
+            $updatedRoomIds[$roomId] = true;
         }
 
         // 2. Update modules
@@ -379,8 +385,9 @@ class netatmoIot extends eqLogic {
 
             $deviceType = (string) $moduleEq->getConfiguration('device_type', $moduleData['type'] ?? '');
 
+            $moduleReachable = array_key_exists('reachable', $moduleData) ? (!empty($moduleData['reachable']) ? 1 : 0) : 1;
             if (array_key_exists('reachable', $moduleData)) {
-                $moduleEq->checkAndUpdateCmd('reachable', !empty($moduleData['reachable']) ? 1 : 0);
+                $moduleEq->checkAndUpdateCmd('reachable', $moduleReachable);
             }
             if (array_key_exists('boiler_status', $moduleData)) {
                 $moduleEq->checkAndUpdateCmd('boiler_status', !empty($moduleData['boiler_status']) ? 1 : 0);
@@ -417,6 +424,10 @@ class netatmoIot extends eqLogic {
                     $moduleEq->batteryStatus($batteryPercent);
                 }
             }
+
+            if ($moduleReachable === 1) {
+                $moduleEq->setStatus('lastCommunication', $now);
+            }
         }
 
         // 3. Update Home summary
@@ -427,6 +438,12 @@ class netatmoIot extends eqLogic {
             if ($homeMode !== null) {
                 $homeEq->checkAndUpdateCmd('therm_mode', $homeMode);
             }
+            $homeEq->setStatus('lastCommunication', $now);
+        }
+
+        // 4. Refresh linked NRV widgets once after both rooms and modules are up to date
+        if (!empty($updatedRoomIds)) {
+            self::refreshLinkedValvesWidgetBatch($homeId, $updatedRoomIds);
         }
     }
 
@@ -491,6 +508,18 @@ class netatmoIot extends eqLogic {
         if ($homeId === '' || $roomId === '') {
             return;
         }
+        self::refreshLinkedValvesWidgetBatch($homeId, [$roomId => true]);
+    }
+
+    /**
+     * Refreshes dashboard widget cache in a single pass for NRV valves attached to any of the given room IDs.
+     *
+     * @param array<string, bool> $roomIdsMap
+     */
+    private static function refreshLinkedValvesWidgetBatch(string $homeId, array $roomIdsMap): void {
+        if ($homeId === '' || empty($roomIdsMap)) {
+            return;
+        }
         foreach (eqLogic::byType(self::PLUGIN_ID, true) as $eq) {
             if (!$eq instanceof self) {
                 continue;
@@ -498,8 +527,8 @@ class netatmoIot extends eqLogic {
             if ($eq->getConfiguration('device_type', '') !== 'NRV') {
                 continue;
             }
-            if ((string) $eq->getConfiguration('home_id', '') === $homeId
-                && (string) $eq->getConfiguration('room_id', '') === $roomId) {
+            $eqRoomId = (string) $eq->getConfiguration('room_id', '');
+            if ((string) $eq->getConfiguration('home_id', '') === $homeId && isset($roomIdsMap[$eqRoomId])) {
                 $eq->refreshWidget();
             }
         }
@@ -541,11 +570,9 @@ class netatmoIot extends eqLogic {
         if (empty($observedRoomModes)) {
             return null;
         }
-        if (in_array('hg', $observedRoomModes, true)) {
-            return 'hg';
-        }
-        if (in_array('away', $observedRoomModes, true)) {
-            return 'away';
+        $uniqueModes = array_values(array_unique($observedRoomModes));
+        if (count($uniqueModes) === 1 && in_array($uniqueModes[0], ['hg', 'away'], true)) {
+            return $uniqueModes[0];
         }
         return 'schedule';
     }
@@ -638,6 +665,9 @@ class netatmoIot extends eqLogic {
     public function postSave(): void {
         if ($this->getConfiguration('device_type', '') !== '') {
             $this->applyDeviceConfig();
+        }
+        if (method_exists($this, 'emptyCacheWidget')) {
+            $this->emptyCacheWidget();
         }
     }
 
@@ -984,32 +1014,28 @@ class netatmoIotCmd extends cmd {
 
         $client = netatmoIot::getClient();
 
-        // Home control actions
+        // Home control actions (optimistic update without immediate homestatus race)
         if ($deviceType === 'home') {
             switch ($logicalId) {
                 case 'set_therm_mode':
                     $mode = (string) ($_options['select'] ?? '');
                     $client->setThermMode($homeId, $mode);
                     $eqLogic->checkAndUpdateCmd('therm_mode', $mode);
-                    netatmoIot::refreshHomeStatus($homeId, true);
                     return null;
 
                 case 'mode_schedule':
                     $client->setThermMode($homeId, 'schedule');
                     $eqLogic->checkAndUpdateCmd('therm_mode', 'schedule');
-                    netatmoIot::refreshHomeStatus($homeId, true);
                     return null;
 
                 case 'mode_away':
                     $client->setThermMode($homeId, 'away');
                     $eqLogic->checkAndUpdateCmd('therm_mode', 'away');
-                    netatmoIot::refreshHomeStatus($homeId, true);
                     return null;
 
                 case 'mode_hg':
                     $client->setThermMode($homeId, 'hg');
                     $eqLogic->checkAndUpdateCmd('therm_mode', 'hg');
-                    netatmoIot::refreshHomeStatus($homeId, true);
                     return null;
 
                 case 'set_schedule':
@@ -1020,7 +1046,6 @@ class netatmoIotCmd extends cmd {
                     if ($scheduleName !== '') {
                         $eqLogic->checkAndUpdateCmd('schedule_name', $scheduleName);
                     }
-                    netatmoIot::refreshHomeStatus($homeId, true);
                     return null;
             }
         }
@@ -1062,14 +1087,14 @@ class netatmoIotCmd extends cmd {
                     if ($endTime !== null) {
                         $eqLogic->checkAndUpdateCmd('therm_setpoint_end_time', date('Y-m-d H:i', $endTime));
                     }
-                    netatmoIot::refreshHomeStatus($homeId, true);
+                    netatmoIot::refreshLinkedValvesWidget($homeId, $roomId);
                     return null;
 
                 case 'mode_off':
                     $client->setRoomThermPoint($homeId, $roomId, 'off');
                     $eqLogic->checkAndUpdateCmd('therm_setpoint_mode', 'off');
                     $eqLogic->checkAndUpdateCmd('therm_setpoint_end_time', '');
-                    netatmoIot::refreshHomeStatus($homeId, true);
+                    netatmoIot::refreshLinkedValvesWidget($homeId, $roomId);
                     return null;
             }
         }

@@ -113,6 +113,8 @@ class netatmoIotClient {
             'code' => $code,
             'redirect_uri' => self::getRedirectUri(),
             'scope' => self::DEFAULT_SCOPES,
+        ], [
+            'Accept: application/json',
         ]);
 
         $data = $this->decodeJsonResponse($response, 'OAuth2 token exchange');
@@ -151,6 +153,8 @@ class netatmoIotClient {
                 'refresh_token' => $refreshToken,
                 'client_id' => $clientId,
                 'client_secret' => $clientSecret,
+            ], [
+                'Accept: application/json',
             ]);
 
             $data = $this->decodeJsonResponse($response, 'OAuth2 token refresh', true);
@@ -354,6 +358,19 @@ class netatmoIotClient {
         if ($methodUpper === 'GET' && !empty($params)) {
             $separator = str_contains($url, '?') ? '&' : '?';
             $url .= $separator . http_build_query($params);
+        }
+
+        if ($methodUpper === 'POST' || ($methodUpper !== 'GET' && !empty($params))) {
+            $hasContentType = false;
+            foreach ($headers as $h) {
+                if (stripos($h, 'Content-Type:') === 0) {
+                    $hasContentType = true;
+                    break;
+                }
+            }
+            if (!$hasContentType) {
+                $headers[] = 'Content-Type: application/x-www-form-urlencoded';
+            }
         }
 
         curl_setopt_array($ch, [
