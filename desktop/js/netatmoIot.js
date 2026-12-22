@@ -16,59 +16,91 @@
 
 'use strict';
 
-document.addEventListener('DOMContentLoaded', function () {
-    const btSync = document.getElementById('bt_syncNetatmoIot');
-    if (btSync) {
-        btSync.addEventListener('click', function () {
-            jeedomUtils.showAlert({ message: '{{Synchronisation Netatmo Energy en cours...}}', level: 'info' });
-            domUtils.ajax({
-                type: 'POST',
-                url: 'plugins/netatmoIot/core/ajax/netatmoIot.ajax.php',
-                data: { action: 'sync' },
-                dataType: 'json',
-                error: function (request, status, error) {
-                    handleAjaxError(request, status, error);
-                },
-                success: function (data) {
-                    if (data.state !== 'ok') {
-                        jeedomUtils.showAlert({ message: data.result, level: 'danger' });
-                        return;
-                    }
-                    const stats = data.result || {};
-                    jeedomUtils.showAlert({
-                        message: '{{Synchronisation réussie}} : ' + (stats.homes || 0) + ' maison(s), ' + (stats.rooms || 0) + ' pièce(s), ' + (stats.modules || 0) + ' module(s).',
-                        level: 'success'
-                    });
-                    setTimeout(function () {
-                        window.location.reload();
-                    }, 800);
-                }
-            });
-        });
+(function initNetatmoIotPage() {
+    function showAjaxError(request, status, error) {
+        let msg = '';
+        if (request && typeof request === 'object' && request.message) {
+            msg = request.message;
+        } else if (typeof handleAjaxError === 'function') {
+            handleAjaxError(request, status, error);
+            return;
+        } else {
+            msg = error || status || '{{Erreur de communication avec le serveur}}';
+        }
+        jeedomUtils.showAlert({ message: msg, level: 'danger' });
     }
 
-    const btRefresh = document.getElementById('bt_refreshNetatmoIot');
-    if (btRefresh) {
-        btRefresh.addEventListener('click', function () {
-            domUtils.ajax({
-                type: 'POST',
-                url: 'plugins/netatmoIot/core/ajax/netatmoIot.ajax.php',
-                data: { action: 'refreshAll' },
-                dataType: 'json',
-                error: function (request, status, error) {
-                    handleAjaxError(request, status, error);
-                },
-                success: function (data) {
-                    if (data.state !== 'ok') {
-                        jeedomUtils.showAlert({ message: data.result, level: 'danger' });
-                        return;
+    function bindPageEvents() {
+        const btSync = document.getElementById('bt_syncNetatmoIot');
+        if (btSync && btSync.dataset.netatmoBound !== '1') {
+            btSync.dataset.netatmoBound = '1';
+            btSync.addEventListener('click', function () {
+                jeedomUtils.showAlert({ message: '{{Synchronisation Netatmo Energy en cours...}}', level: 'info' });
+                domUtils.ajax({
+                    type: 'POST',
+                    url: 'plugins/netatmoIot/core/ajax/netatmoIot.ajax.php',
+                    data: { action: 'sync' },
+                    dataType: 'json',
+                    error: showAjaxError,
+                    success: function (data) {
+                        if (data.state !== 'ok') {
+                            jeedomUtils.showAlert({ message: data.result, level: 'danger' });
+                            return;
+                        }
+                        const stats = data.result || {};
+                        const total = (stats.homes || 0) + (stats.rooms || 0) + (stats.modules || 0);
+                        if (total === 0) {
+                            jeedomUtils.showAlert({
+                                message: '{{Synchronisation terminée mais aucun équipement Energy trouvé (0 maison, 0 pièce, 0 module). Activez les logs en mode Debug pour voir le détail retourné par Netatmo.}}',
+                                level: 'warning'
+                            });
+                            return;
+                        }
+                        jeedomUtils.showAlert({
+                            message: '{{Synchronisation réussie}} : ' + (stats.homes || 0) + ' maison(s), ' + (stats.rooms || 0) + ' pièce(s), ' + (stats.modules || 0) + ' module(s) (' + (stats.created || 0) + ' créé(s)).',
+                            level: 'success'
+                        });
+                        setTimeout(function () {
+                            if (typeof jeedomUtils !== 'undefined' && typeof jeedomUtils.loadPage === 'function') {
+                                jeedomUtils.loadPage('index.php?v=d&m=netatmoIot&p=netatmoIot');
+                            } else {
+                                window.location.reload();
+                            }
+                        }, 800);
                     }
-                    jeedomUtils.showAlert({ message: '{{Rafraîchissement des équipements Netatmo Energy effectué}}', level: 'success' });
-                }
+                });
             });
-        });
+        }
+
+        const btRefresh = document.getElementById('bt_refreshNetatmoIot');
+        if (btRefresh && btRefresh.dataset.netatmoBound !== '1') {
+            btRefresh.dataset.netatmoBound = '1';
+            btRefresh.addEventListener('click', function () {
+                jeedomUtils.showAlert({ message: '{{Rafraîchissement des équipements Netatmo Energy en cours...}}', level: 'info' });
+                domUtils.ajax({
+                    type: 'POST',
+                    url: 'plugins/netatmoIot/core/ajax/netatmoIot.ajax.php',
+                    data: { action: 'refreshAll' },
+                    dataType: 'json',
+                    error: showAjaxError,
+                    success: function (data) {
+                        if (data.state !== 'ok') {
+                            jeedomUtils.showAlert({ message: data.result, level: 'danger' });
+                            return;
+                        }
+                        jeedomUtils.showAlert({ message: '{{Rafraîchissement des équipements Netatmo Energy effectué}}', level: 'success' });
+                    }
+                });
+            });
+        }
     }
-});
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', bindPageEvents);
+    } else {
+        bindPageEvents();
+    }
+})();
 
 function printEqLogic(_eqLogic) {
     const deviceType = (_eqLogic && _eqLogic.configuration && _eqLogic.configuration.device_type) ? _eqLogic.configuration.device_type : '';

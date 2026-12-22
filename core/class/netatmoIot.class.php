@@ -121,6 +121,40 @@ class netatmoIot extends eqLogic {
         $energyHomes = array_values(array_filter($homes, [self::class, 'isEnergyHome']));
         $multipleHomes = count($energyHomes) > 1;
 
+        log::add(self::PLUGIN_ID, 'debug', sprintf(
+            'homesdata reçu : %d maison(s) au total, %d maison(s) Energy retenue(s).',
+            count($homes),
+            count($energyHomes)
+        ));
+
+        foreach ($homes as $rawHome) {
+            if (!is_array($rawHome)) {
+                continue;
+            }
+            $modTypes = [];
+            foreach (($rawHome['modules'] ?? []) as $m) {
+                if (is_array($m) && isset($m['type'])) {
+                    $modTypes[] = (string) $m['type'];
+                }
+            }
+            log::add(self::PLUGIN_ID, 'debug', sprintf(
+                'Maison Netatmo "%s" (id=%s) : %d pièce(s), modules=[%s], schedules=%d',
+                (string) ($rawHome['name'] ?? '?'),
+                (string) ($rawHome['id'] ?? '?'),
+                is_array($rawHome['rooms'] ?? null) ? count($rawHome['rooms']) : 0,
+                implode(', ', array_unique($modTypes)),
+                is_array($rawHome['schedules'] ?? $rawHome['therm_schedules'] ?? null) ? count($rawHome['schedules'] ?? $rawHome['therm_schedules']) : 0
+            ));
+        }
+
+        if (count($homes) > 0 && count($energyHomes) === 0) {
+            log::add(
+                self::PLUGIN_ID,
+                'warning',
+                'Aucune maison Netatmo Energy détectée parmi les ' . count($homes) . ' maison(s) retournée(s) par /api/homesdata. Types supportés : ' . implode(', ', self::ENERGY_MODULE_TYPES) . '. Activez les logs Debug pour voir les types de modules reçus.'
+            );
+        }
+
         foreach ($energyHomes as $home) {
             $homeId = (string) ($home['id'] ?? '');
             if ($homeId === '') {
@@ -504,7 +538,6 @@ class netatmoIot extends eqLogic {
             $eqLogic->setConfiguration($key, $value);
         }
         $eqLogic->save();
-        $eqLogic->applyDeviceConfig();
 
         if ($isNew) {
             $stats['created']++;

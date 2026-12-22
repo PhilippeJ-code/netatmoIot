@@ -107,6 +107,9 @@ $redirectUri = netatmoIotClient::getRedirectUri();
                 <a class="btn btn-info" id="bt_netatmoIot_refreshToken">
                     <i class="fas fa-sync"></i> {{Tester / Rafraîchir le token}}
                 </a>
+                <a class="btn btn-primary" id="bt_netatmoIot_syncNow">
+                    <i class="fas fa-download"></i> {{Synchroniser les équipements}}
+                </a>
                 <a class="btn btn-danger" id="bt_netatmoIot_disconnect">
                     <i class="fas fa-unlink"></i> {{Déconnecter}}
                 </a>
@@ -263,6 +266,40 @@ $redirectUri = netatmoIotClient::getRedirectUri();
                     }
                     renderConnectionStatus(data.result);
                     jeedomUtils.showAlert({ message: '{{Jeton OAuth2 renouvelé avec succès}}', level: 'success' });
+                }
+            });
+        });
+    }
+
+    const btnSyncNow = document.getElementById('bt_netatmoIot_syncNow');
+    if (btnSyncNow) {
+        btnSyncNow.addEventListener('click', function () {
+            jeedomUtils.showAlert({ message: '{{Synchronisation Netatmo Energy en cours...}}', level: 'info' });
+            domUtils.ajax({
+                type: 'POST',
+                url: 'plugins/netatmoIot/core/ajax/netatmoIot.ajax.php',
+                data: { action: 'sync' },
+                dataType: 'json',
+                error: function (request, status, error) {
+                    if (typeof handleAjaxError === 'function') {
+                        handleAjaxError(request, status, error);
+                    } else {
+                        jeedomUtils.showAlert({ message: (request && request.message) || error || status, level: 'danger' });
+                    }
+                },
+                success: function (data) {
+                    if (data.state !== 'ok') {
+                        jeedomUtils.showAlert({ message: data.result, level: 'danger' });
+                        return;
+                    }
+                    const stats = data.result || {};
+                    const total = (stats.homes || 0) + (stats.rooms || 0) + (stats.modules || 0);
+                    jeedomUtils.showAlert({
+                        message: total > 0
+                            ? ('{{Synchronisation réussie}} : ' + (stats.homes || 0) + ' maison(s), ' + (stats.rooms || 0) + ' pièce(s), ' + (stats.modules || 0) + ' module(s) (' + (stats.created || 0) + ' créé(s)).')
+                            : '{{Aucun équipement Energy détecté. Vérifiez les logs en mode Debug.}}',
+                        level: total > 0 ? 'success' : 'warning'
+                    });
                 }
             });
         });

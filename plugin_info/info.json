@@ -5,13 +5,10 @@
     "licence": "MIT",
     "author": "Netatmo IoT Contributors",
     "require": "4.4",
-    "category": "heating",
+    "category": "wellness",
     "hasDependency": false,
     "hasOwnDeamon": false,
     "maxDependancyInstallTime": 0,
     "changelog": "",
-    "documentation": "",
-    "display": {
-        "icon": "fas fa-fire"
-    }
+    "documentation": ""
 }

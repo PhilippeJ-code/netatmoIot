@@ -84,5 +84,6 @@ try {
             throw new Exception(__('Aucune méthode correspondante à : ', __FILE__) . $action);
     }
 } catch (Throwable $e) {
-    ajax::error(displayException($e), $e->getCode());
+    $msg = ($e instanceof Exception) ? displayException($e) : $e->getMessage();
+    ajax::error($msg, $e->getCode());
 }
