@@ -323,15 +323,13 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-      height: 24px;
-      padding: 0 8px;
-      border-radius: 999px;
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border-radius: 50%;
       border: 1px solid rgba(56, 189, 248, 0.45);
       background: rgba(56, 189, 248, 0.16);
       color: var(--thm-cool);
-      font-size: 11px;
-      font-weight: 600;
       line-height: 1;
       cursor: pointer;
       flex-shrink: 0;
@@ -344,7 +342,7 @@
     }
     .netatmoIot-thm-widget .thm-refresh-btn i {
       display: block;
-      font-size: 11px;
+      font-size: 12px;
       line-height: 1;
     }
     .netatmoIot-thm-widget .thm-refresh-btn.is-spinning i {
@@ -442,9 +440,8 @@
         <span class="thm-fw" title="{{Firmware}}">#firmware_display#</span>
       </div>
 
-      <button type="button" class="thm-refresh-btn" data-cmd_id="#refresh_id#" title="{{Rafraîchir}}">
+      <button type="button" class="thm-refresh-btn" data-cmd_id="#refresh_id#" title="{{Rafraîchir}}" aria-label="{{Rafraîchir}}">
         <i class="fas fa-sync-alt"></i>
-        <span>{{MàJ}}</span>
       </button>
     </div>
   </div>
