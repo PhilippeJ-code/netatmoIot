@@ -362,6 +362,11 @@ foreach ($eqLogics as $eqLogic) {
                         jeedomUtils.showAlert({ message: data.result, level: 'danger' });
                         return;
                     }
+                    const res = data.result || {};
+                    const errList = res.errors ? Object.values(res.errors) : [];
+                    if (errList.length > 0) {
+                        jeedomUtils.showAlert({ message: '{{Rafraîchissement partiel}} : ' + errList.join(' | '), level: 'warning' });
+                    }
                     if (typeof jeeDialog !== 'undefined' && typeof jeeDialog.dialog === 'function') {
                         jeeDialog.dialog({
                             id: 'md_netatmoIotHealth',

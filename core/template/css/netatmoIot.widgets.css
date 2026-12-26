@@ -1,0 +1,577 @@
+/* Shared styles for Netatmo IoT dedicated widgets (NRV & Thermostat, Dashboard & Mobile) */
+
+.netatmoIot-nrv-widget,
+.netatmoIot-thm-widget {
+  --nio-accent: #f97316;
+  --nio-accent-soft: rgba(249, 115, 22, 0.16);
+  --nio-cool: #38bdf8;
+  --nio-ok: #22c55e;
+  --nio-warn: #f59e0b;
+  --nio-danger: #ef4444;
+  --nio-surface: rgba(128, 128, 128, 0.10);
+  --nio-border: rgba(128, 128, 128, 0.24);
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.netatmoIot-nrv-widget .hidden,
+.netatmoIot-thm-widget .hidden,
+.netatmoIot-nrv-mobile .hidden,
+.netatmoIot-thm-mobile .hidden {
+  display: none !important;
+}
+
+/* Header */
+.netatmoIot-nrv-widget .widget-name.nrv-header,
+.netatmoIot-thm-widget .widget-name.thm-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px 2px 10px;
+  gap: 6px;
+  height: auto;
+  min-height: 24px;
+  line-height: normal;
+  text-align: left;
+}
+.netatmoIot-nrv-widget .widget-name.nrv-header.hidden,
+.netatmoIot-thm-widget .widget-name.thm-header.hidden {
+  display: none !important;
+}
+.netatmoIot-nrv-widget .nrv-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+  line-height: 1.2;
+}
+.netatmoIot-nrv-widget .nrv-title,
+.netatmoIot-thm-widget .thm-title {
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-decoration: none;
+}
+.netatmoIot-nrv-widget .nrv-status-dot,
+.netatmoIot-thm-widget .thm-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--nio-ok);
+  box-shadow: 0 0 6px var(--nio-ok);
+}
+.netatmoIot-nrv-widget .nrv-status-dot.is-offline,
+.netatmoIot-thm-widget .thm-status-dot.is-offline {
+  background: var(--nio-danger);
+  box-shadow: 0 0 6px var(--nio-danger);
+}
+
+/* Body */
+.netatmoIot-nrv-widget .nrv-body,
+.netatmoIot-thm-widget .thm-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 8px 12px 10px 12px;
+  gap: 8px;
+}
+
+/* Hero / Dial Card */
+.netatmoIot-nrv-widget .nrv-dial-row,
+.netatmoIot-thm-widget .thm-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--nio-surface);
+  border: 1px solid var(--nio-border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  position: relative;
+  transition: border-color 0.25s, box-shadow 0.25s;
+}
+.netatmoIot-nrv-widget .nrv-dial-row.is-heating,
+.netatmoIot-thm-widget .thm-hero.is-heating {
+  border-color: var(--nio-accent);
+  box-shadow: inset 0 0 18px var(--nio-accent-soft);
+}
+
+/* NRV Cylinder */
+.netatmoIot-nrv-widget .nrv-valve-cylinder {
+  width: 50px;
+  height: 68px;
+  border-radius: 14px;
+  border: 2px solid var(--nio-border);
+  background: linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(128,128,128,0.08) 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 4px;
+  flex-shrink: 0;
+}
+.netatmoIot-nrv-widget .nrv-dial-row.is-heating .nrv-valve-cylinder {
+  border-color: var(--nio-accent);
+}
+.netatmoIot-nrv-widget .nrv-eink {
+  width: 38px;
+  height: 30px;
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.85);
+  color: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.netatmoIot-nrv-widget .nrv-flame {
+  font-size: 14px;
+  color: var(--nio-accent);
+  opacity: 0.22;
+  transition: opacity 0.25s, transform 0.25s;
+}
+.netatmoIot-nrv-widget .nrv-dial-row.is-heating .nrv-flame {
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+/* Thermostat Square Bezel */
+.netatmoIot-thm-widget .thm-square-bezel {
+  width: 62px;
+  height: 62px;
+  border-radius: 12px;
+  border: 2px solid var(--nio-border);
+  background: linear-gradient(180deg, rgba(255,255,255,0.16) 0%, rgba(128,128,128,0.08) 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 4px;
+  flex-shrink: 0;
+}
+.netatmoIot-thm-widget .thm-hero.is-heating .thm-square-bezel {
+  border-color: var(--nio-accent);
+}
+.netatmoIot-thm-widget .thm-eink {
+  width: 48px;
+  height: 30px;
+  border-radius: 5px;
+  background: rgba(15, 23, 42, 0.88);
+  color: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.netatmoIot-thm-widget .thm-boiler-bar {
+  width: 36px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--nio-border);
+  transition: background 0.25s, box-shadow 0.25s;
+}
+.netatmoIot-thm-widget .thm-hero.is-heating .thm-boiler-bar {
+  background: var(--nio-accent);
+  box-shadow: 0 0 8px var(--nio-accent);
+}
+
+/* Temps & Boiler Pill */
+.netatmoIot-nrv-widget .nrv-temps,
+.netatmoIot-thm-widget .thm-info {
+  flex: 1;
+  min-width: 0;
+}
+.netatmoIot-nrv-widget .nrv-room-label,
+.netatmoIot-thm-widget .thm-room-label {
+  font-size: 11px;
+  opacity: 0.78;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 2px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.netatmoIot-nrv-widget .nrv-measured,
+.netatmoIot-thm-widget .thm-measured {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.netatmoIot-nrv-widget .nrv-measured small,
+.netatmoIot-thm-widget .thm-measured small {
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+.netatmoIot-nrv-widget .nrv-heating-bar-wrap {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.netatmoIot-nrv-widget .nrv-heating-bar {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--nio-border);
+  overflow: hidden;
+}
+.netatmoIot-nrv-widget .nrv-heating-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fb923c, #ea580c);
+  transition: width 0.35s ease;
+}
+.netatmoIot-nrv-widget .nrv-heating-pct {
+  font-size: 10px;
+  font-weight: 600;
+  opacity: 0.78;
+  min-width: 28px;
+  text-align: right;
+}
+.netatmoIot-thm-widget .thm-boiler-pill {
+  margin-top: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--nio-surface);
+  border: 1px solid var(--nio-border);
+  opacity: 0.85;
+}
+.netatmoIot-thm-widget .thm-boiler-pill.is-on {
+  background: rgba(249, 115, 22, 0.20);
+  border-color: var(--nio-accent);
+  color: var(--nio-accent);
+  opacity: 1;
+}
+
+/* Setpoint stepper */
+.netatmoIot-nrv-widget .nrv-setpoint-row,
+.netatmoIot-thm-widget .thm-setpoint-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--nio-surface);
+  border: 1px solid var(--nio-border);
+  border-radius: 10px;
+  padding: 5px 8px;
+}
+.netatmoIot-nrv-widget .nrv-step-btn,
+.netatmoIot-thm-widget .thm-step-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--nio-border);
+  background: transparent;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.netatmoIot-nrv-widget .nrv-step-btn:hover,
+.netatmoIot-thm-widget .thm-step-btn:hover {
+  background: var(--nio-accent-soft);
+  border-color: var(--nio-accent);
+}
+.netatmoIot-nrv-widget .nrv-setpoint-center,
+.netatmoIot-thm-widget .thm-setpoint-center {
+  text-align: center;
+  line-height: 1.15;
+}
+.netatmoIot-nrv-widget .nrv-setpoint-val,
+.netatmoIot-thm-widget .thm-setpoint-val {
+  font-size: 16px;
+  font-weight: 700;
+}
+.netatmoIot-nrv-widget .nrv-setpoint-mode,
+.netatmoIot-thm-widget .thm-setpoint-mode {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  opacity: 0.75;
+}
+
+/* Quick mode pills */
+.netatmoIot-nrv-widget .nrv-modes-row,
+.netatmoIot-thm-widget .thm-modes-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin-top: 6px;
+}
+.netatmoIot-nrv-widget .nrv-mode-btn,
+.netatmoIot-thm-widget .thm-mode-btn {
+  border: 1px solid var(--nio-border);
+  background: var(--nio-surface);
+  color: inherit;
+  border-radius: 8px;
+  padding: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: all 0.15s;
+}
+.netatmoIot-nrv-widget .nrv-mode-btn:hover,
+.netatmoIot-thm-widget .thm-mode-btn:hover {
+  border-color: var(--nio-accent);
+}
+.netatmoIot-nrv-widget .nrv-mode-btn.is-active,
+.netatmoIot-thm-widget .thm-mode-btn.is-active {
+  background: var(--nio-accent);
+  border-color: var(--nio-accent);
+  color: #ffffff;
+}
+
+/* Status badges (hidden container when empty => zero phantom gap) */
+.netatmoIot-nrv-widget .nrv-badges,
+.netatmoIot-thm-widget .thm-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.netatmoIot-nrv-widget .nrv-badge,
+.netatmoIot-thm-widget .thm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  color: var(--nio-cool);
+}
+.netatmoIot-nrv-widget .nrv-badge.is-warn,
+.netatmoIot-thm-widget .thm-badge.is-warn {
+  background: rgba(245, 158, 11, 0.18);
+  color: var(--nio-warn);
+}
+
+/* Telemetry footer + circular Refresh button */
+.netatmoIot-nrv-widget .nrv-footer,
+.netatmoIot-thm-widget .thm-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--nio-border);
+  font-size: 11px;
+}
+.netatmoIot-nrv-widget .nrv-footer-metrics,
+.netatmoIot-thm-widget .thm-footer-metrics {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.netatmoIot-nrv-widget .nrv-metric,
+.netatmoIot-thm-widget .thm-metric {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0.92;
+}
+.netatmoIot-nrv-widget .nrv-bat-ok,
+.netatmoIot-thm-widget .thm-bat-ok { color: var(--nio-ok); }
+.netatmoIot-nrv-widget .nrv-bat-warn,
+.netatmoIot-thm-widget .thm-bat-warn { color: var(--nio-warn); }
+.netatmoIot-nrv-widget .nrv-bat-low,
+.netatmoIot-thm-widget .thm-bat-low { color: var(--nio-danger); }
+
+.netatmoIot-nrv-widget .nrv-rf-bars,
+.netatmoIot-thm-widget .thm-rf-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+.netatmoIot-nrv-widget .nrv-rf-bars span,
+.netatmoIot-thm-widget .thm-rf-bars span {
+  width: 3px;
+  border-radius: 1px;
+  background: var(--nio-border);
+}
+.netatmoIot-nrv-widget .nrv-rf-bars span:nth-child(1),
+.netatmoIot-thm-widget .thm-rf-bars span:nth-child(1) { height: 4px; }
+.netatmoIot-nrv-widget .nrv-rf-bars span:nth-child(2),
+.netatmoIot-thm-widget .thm-rf-bars span:nth-child(2) { height: 7px; }
+.netatmoIot-nrv-widget .nrv-rf-bars span:nth-child(3),
+.netatmoIot-thm-widget .thm-rf-bars span:nth-child(3) { height: 10px; }
+.netatmoIot-nrv-widget .nrv-rf-bars span:nth-child(4),
+.netatmoIot-thm-widget .thm-rf-bars span:nth-child(4) { height: 12px; }
+.netatmoIot-nrv-widget .nrv-rf-bars span.on,
+.netatmoIot-thm-widget .thm-rf-bars span.on {
+  background: var(--nio-cool);
+}
+.netatmoIot-nrv-widget .nrv-fw,
+.netatmoIot-thm-widget .thm-fw {
+  font-size: 10px;
+  opacity: 0.65;
+}
+.netatmoIot-nrv-widget .nrv-refresh-btn,
+.netatmoIot-thm-widget .thm-refresh-btn,
+.netatmoIot-nrv-mobile .nrvm-refresh,
+.netatmoIot-thm-mobile .thmm-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.netatmoIot-nrv-widget .nrv-refresh-btn:hover,
+.netatmoIot-thm-widget .thm-refresh-btn:hover {
+  background: var(--nio-cool);
+  border-color: var(--nio-cool);
+  color: #0f172a;
+}
+.netatmoIot-nrv-widget .nrv-refresh-btn i,
+.netatmoIot-thm-widget .thm-refresh-btn i,
+.netatmoIot-nrv-mobile .nrvm-refresh i,
+.netatmoIot-thm-mobile .thmm-refresh i {
+  display: block;
+  font-size: 12px;
+  line-height: 1;
+}
+.netatmoIot-nrv-widget .nrv-refresh-btn.is-spinning i,
+.netatmoIot-thm-widget .thm-refresh-btn.is-spinning i,
+.netatmoIot-nrv-mobile .nrvm-refresh.is-spinning i,
+.netatmoIot-thm-mobile .thmm-refresh.is-spinning i {
+  animation: netatmoIotSpin 0.8s linear infinite;
+}
+@keyframes netatmoIotSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.netatmoIot-nrv-widget .nrv-no-room,
+.netatmoIot-thm-widget .thm-no-room {
+  text-align: center;
+  font-size: 11px;
+  opacity: 0.72;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--nio-surface);
+}
+
+/* Mobile Widgets */
+.netatmoIot-nrv-mobile .widget-name.nrvm-head,
+.netatmoIot-thm-mobile .widget-name.thmm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.netatmoIot-nrv-mobile .nrvm-main,
+.netatmoIot-thm-mobile .thmm-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.netatmoIot-nrv-mobile .nrvm-temp,
+.netatmoIot-thm-mobile .thmm-temp {
+  font-size: 22px;
+  font-weight: 700;
+}
+.netatmoIot-thm-mobile .thmm-boiler {
+  font-size: 11px;
+  font-weight: 600;
+  margin-left: 4px;
+  opacity: 0.7;
+}
+.netatmoIot-thm-mobile .thmm-boiler.is-on {
+  color: #f97316;
+  opacity: 1;
+}
+.netatmoIot-nrv-mobile .nrvm-sp,
+.netatmoIot-thm-mobile .thmm-sp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.netatmoIot-nrv-mobile .nrvm-btn,
+.netatmoIot-thm-mobile .thmm-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid rgba(128,128,128,0.35);
+  background: rgba(128,128,128,0.12);
+  color: inherit;
+  font-size: 16px;
+  font-weight: 700;
+}
+.netatmoIot-nrv-mobile .nrvm-modes,
+.netatmoIot-thm-mobile .thmm-modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.netatmoIot-nrv-mobile .nrvm-mode,
+.netatmoIot-thm-mobile .thmm-mode {
+  border: 1px solid rgba(128,128,128,0.3);
+  background: rgba(128,128,128,0.1);
+  color: inherit;
+  border-radius: 6px;
+  padding: 4px;
+  font-size: 11px;
+}
+.netatmoIot-nrv-mobile .nrvm-mode.is-active,
+.netatmoIot-thm-mobile .thmm-mode.is-active {
+  background: #f97316;
+  border-color: #f97316;
+  color: #fff;
+}
+.netatmoIot-nrv-mobile .nrvm-foot,
+.netatmoIot-thm-mobile .thmm-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(128,128,128,0.22);
+  font-size: 11px;
+}

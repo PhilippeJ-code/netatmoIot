@@ -250,6 +250,9 @@ $redirectUri = netatmoIotClient::getRedirectUri();
             const clientSecret = (document.getElementById('netatmoIot_client_secret') || {}).value || '';
             const redirectOverride = (document.getElementById('netatmoIot_redirect_override') || {}).value || '';
 
+            // Open popup synchronously on user click to prevent browser popup blockers
+            const popup = window.open('about:blank', 'netatmoIotOAuth', 'width=640,height=780,menubar=no,toolbar=no');
+
             domUtils.ajax({
                 type: 'POST',
                 url: 'plugins/netatmoIot/core/ajax/netatmoIot.ajax.php',
@@ -260,9 +263,13 @@ $redirectUri = netatmoIotClient::getRedirectUri();
                     redirect_uri_override: redirectOverride
                 },
                 dataType: 'json',
-                error: showAjaxError,
+                error: function (request, status, error) {
+                    if (popup && !popup.closed) popup.close();
+                    showAjaxError(request, status, error);
+                },
                 success: function (data) {
                     if (data.state !== 'ok') {
+                        if (popup && !popup.closed) popup.close();
                         jeedomUtils.showAlert({ message: data.result, level: 'danger' });
                         return;
                     }
@@ -270,7 +277,18 @@ $redirectUri = netatmoIotClient::getRedirectUri();
                         const redirectInput = document.getElementById('netatmoIot_redirect_uri');
                         if (redirectInput) redirectInput.value = data.result.redirect_uri;
                     }
-                    window.open(data.result.url, 'netatmoIotOAuth', 'width=640,height=780,menubar=no,toolbar=no');
+                    if (popup && !popup.closed) {
+                        popup.location.href = data.result.url;
+                        popup.focus();
+                    } else {
+                        const fallback = window.open(data.result.url, 'netatmoIotOAuth', 'width=640,height=780,menubar=no,toolbar=no');
+                        if (!fallback) {
+                            jeedomUtils.showAlert({
+                                message: '{{La fenêtre d\'authentification a été bloquée par votre navigateur. Autorisez les popups pour Jeedom puis réessayez.}}',
+                                level: 'warning'
+                            });
+                        }
+                    }
                 }
             });
         });

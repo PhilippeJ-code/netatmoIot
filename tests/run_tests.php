@@ -615,9 +615,17 @@ assertTrue(str_contains($nrvHtml, '18.2'), 'NRV widget displays linked room meas
 assertTrue(str_contains($nrvHtml, '18.0'), 'NRV widget displays linked room setpoint');
 assertTrue(str_contains($nrvHtml, '50%'), 'NRV widget displays battery percent');
 assertTrue(str_contains($nrvHtml, 'v85'), 'NRV widget displays firmware version');
-assertTrue(str_contains($nrvHtml, '<button type="button" class="nrv-refresh-btn"'), 'NRV places prominent refresh button in footer');
-assertTrue(!str_contains($nrvHtml, '#room_setpoint#') && !str_contains($nrvHtml, '#hide_header#'), 'NRV dashboard template has no unreplaced placeholders');
+assertTrue(str_contains($nrvHtml, '<button type="button" class="nrv-refresh-btn'), 'NRV places prominent refresh button in footer');
+assertTrue(str_contains($nrvHtml, 'nrv-badges '), 'NRV badges container shown when open_window=1');
+assertTrue(!str_contains($nrvHtml, '#room_setpoint#') && !str_contains($nrvHtml, '#hide_header#') && !str_contains($nrvHtml, '#room_anticipating_id#') && !str_contains($nrvHtml, '#badges_hidden#'), 'NRV dashboard template has no unreplaced placeholders');
 assertTrue(!str_contains($nrvHtml, '{{') && !str_contains($nrvHtml, '}}'), 'NRV dashboard template has all {{ }} translated');
+
+// Verify .nrv-badges is hidden when no alert badge is active
+$chambreEq->checkAndUpdateCmd('open_window', 0);
+$chambreEq->checkAndUpdateCmd('anticipating', 0);
+$nrvEq->checkAndUpdateCmd('anticipating', 0);
+$nrvHtmlNoBadges = $nrvEq->toHtml('dashboard');
+assertTrue(str_contains($nrvHtmlNoBadges, 'class="nrv-badges hidden"'), 'NRV hides badges container when no alert badge is active');
 
 // Hiding title bar when "Masquer le nom" is checked (showNameOndashboard=0)
 $nrvEq->setDisplay('showNameOndashboard', 0);
@@ -631,6 +639,7 @@ assertTrue(str_contains($nrvHtmlWithHeader, 'class="widget-name nrv-header "'), 
 
 $nrvMobileHtml = $nrvEq->toHtml('mobile');
 assertTrue(str_contains($nrvMobileHtml, 'netatmoIot-nrv-mobile'), 'NRV renders dedicated mobile widget');
+assertTrue(str_contains($nrvMobileHtml, 'widget-name nrvm-head'), 'NRV mobile header includes Jeedom widget-name class');
 assertTrue(str_contains($nrvMobileHtml, '18.2'), 'NRV mobile widget displays room temp');
 assertTrue(!str_contains($nrvMobileHtml, '{{') && !str_contains($nrvMobileHtml, '}}'), 'NRV mobile template has all {{ }} translated');
 
@@ -659,11 +668,32 @@ assertTrue(str_contains($nrvFallbackHtml, '<default-jeedom-tile'), 'NRV falls ba
 $thermEq->setConfiguration('use_custom_widget', 0);
 assertTrue(str_contains($thermEq->toHtml('dashboard'), '<default-jeedom-tile'), 'NATherm1 falls back to standard tile when use_custom_widget=0');
 
-// Linked room update triggers refreshWidget on attached NRV
+// Linked room update triggers refreshWidget on attached NRV + clears end_time when manual_duration=0
 $beforeRefresh = $nrvEq->widgetRefreshCount;
+$chambreEq->checkAndUpdateCmd('therm_setpoint_end_time', '2026-12-26 15:00');
+$chambreEq->setConfiguration('manual_duration', 0);
 $chambreSetTemp = $chambreEq->getCmd('action', 'set_temp');
 $chambreSetTemp->execute(['slider' => 20.5]);
 assertTrue($nrvEq->widgetRefreshCount > $beforeRefresh, 'Room setpoint change refreshes linked NRV widget');
+assertSame('', $chambreEq->cmdValues['therm_setpoint_end_time'], 'set_temp clears stale end_time when manual_duration=0');
+
+// Orphan equipment detection during syncHomes
+$orphan = new netatmoIot();
+$orphan->setEqType_name('netatmoIot');
+$orphan->setLogicalId('module_dead:be:ef:00:00:00');
+$orphan->setName('Ancienne Vanne');
+$orphan->setConfiguration('device_type', 'NRV');
+$orphan->setConfiguration('home_id', 'home_abc');
+$orphan->save();
+$statsWithOrphan = netatmoIot::syncHomes(true, false);
+assertSame(1, $statsWithOrphan['orphans'], 'syncHomes detects 1 orphan equipment');
+assertTrue(eqLogic::byLogicalId('module_dead:be:ef:00:00:00', 'netatmoIot') instanceof netatmoIot, 'Orphan equipment is not auto-deleted');
+
+// refreshAllHomes returns error map when homestatus fails
+netatmoIot::setClient(new netatmoIotClient(fn(): array => ['status' => 429, 'error' => '', 'body' => '{}']));
+$refreshRes = netatmoIot::refreshAllHomes(true);
+assertSame(0, $refreshRes['refreshed'], 'refreshAllHomes reports 0 refreshed on 429');
+assertTrue(!empty($refreshRes['errors']['home_abc']), 'refreshAllHomes returns error details per home');
 
 // ---------------------------------------------------------------------------
 // Test 5: HTTP 401 retry, HTTP 429 rate-limit, invalid_grant alert & Cron gating

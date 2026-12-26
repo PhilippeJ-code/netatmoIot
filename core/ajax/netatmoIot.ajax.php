@@ -76,8 +76,11 @@ try {
             break;
 
         case 'refreshAll':
-            netatmoIot::refreshAllHomes(true);
-            ajax::success(['refreshed' => true]);
+            $result = netatmoIot::refreshAllHomes(true);
+            if ($result['refreshed'] === 0 && !empty($result['errors'])) {
+                throw new RuntimeException(implode(' | ', array_values($result['errors'])));
+            }
+            ajax::success($result);
             break;
 
         default:

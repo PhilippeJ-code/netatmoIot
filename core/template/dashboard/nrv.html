@@ -7,375 +7,7 @@
      data-cat="#category#"
      style="min-width:230px;min-height:245px;width:#width#;height:#height#;#style#">
 
-  <style>
-    .netatmoIot-nrv-widget {
-      --nrv-accent: #f97316;
-      --nrv-accent-soft: rgba(249, 115, 22, 0.16);
-      --nrv-cool: #38bdf8;
-      --nrv-ok: #22c55e;
-      --nrv-warn: #f59e0b;
-      --nrv-danger: #ef4444;
-      --nrv-surface: rgba(128, 128, 128, 0.10);
-      --nrv-border: rgba(128, 128, 128, 0.24);
-      border-radius: 12px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
-    .netatmoIot-nrv-widget .hidden {
-      display: none !important;
-    }
-    .netatmoIot-nrv-widget .widget-name.nrv-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 6px 10px 2px 10px;
-      gap: 6px;
-      height: auto;
-      min-height: 24px;
-      line-height: normal;
-      text-align: left;
-    }
-    .netatmoIot-nrv-widget .widget-name.nrv-header.hidden {
-      display: none !important;
-    }
-    .netatmoIot-nrv-widget .nrv-title-wrap {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      min-width: 0;
-      flex: 1;
-      line-height: 1.2;
-    }
-    .netatmoIot-nrv-widget .nrv-title {
-      font-weight: 600;
-      font-size: 13px;
-      line-height: 1.2;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      text-decoration: none;
-    }
-    .netatmoIot-nrv-widget .nrv-status-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      flex-shrink: 0;
-      background: var(--nrv-ok);
-      box-shadow: 0 0 6px var(--nrv-ok);
-    }
-    .netatmoIot-nrv-widget .nrv-status-dot.is-offline {
-      background: var(--nrv-danger);
-      box-shadow: 0 0 6px var(--nrv-danger);
-    }
-
-    .netatmoIot-nrv-widget .nrv-body {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 8px 12px 10px 12px;
-      gap: 8px;
-    }
-
-    /* Valve dial inspired by Netatmo NRV */
-    .netatmoIot-nrv-widget .nrv-dial-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: var(--nrv-surface);
-      border: 1px solid var(--nrv-border);
-      border-radius: 12px;
-      padding: 10px 12px;
-      position: relative;
-      transition: border-color 0.25s, box-shadow 0.25s;
-    }
-    .netatmoIot-nrv-widget .nrv-dial-row.is-heating {
-      border-color: var(--nrv-accent);
-      box-shadow: inset 0 0 18px var(--nrv-accent-soft);
-    }
-    .netatmoIot-nrv-widget .nrv-valve-cylinder {
-      width: 50px;
-      height: 68px;
-      border-radius: 14px;
-      border: 2px solid var(--nrv-border);
-      background: linear-gradient(180deg, rgba(255,255,255,0.14) 0%, rgba(128,128,128,0.08) 100%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      padding: 6px 4px;
-      flex-shrink: 0;
-    }
-    .netatmoIot-nrv-widget .nrv-dial-row.is-heating .nrv-valve-cylinder {
-      border-color: var(--nrv-accent);
-    }
-    .netatmoIot-nrv-widget .nrv-eink {
-      width: 38px;
-      height: 30px;
-      border-radius: 5px;
-      background: rgba(15, 23, 42, 0.85);
-      color: #f8fafc;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: -0.3px;
-    }
-    .netatmoIot-nrv-widget .nrv-flame {
-      font-size: 14px;
-      color: var(--nrv-accent);
-      opacity: 0.22;
-      transition: opacity 0.25s, transform 0.25s;
-    }
-    .netatmoIot-nrv-widget .nrv-dial-row.is-heating .nrv-flame {
-      opacity: 1;
-      transform: scale(1.1);
-    }
-
-    .netatmoIot-nrv-widget .nrv-temps {
-      flex: 1;
-      min-width: 0;
-    }
-    .netatmoIot-nrv-widget .nrv-room-label {
-      font-size: 11px;
-      opacity: 0.78;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      margin-bottom: 2px;
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .netatmoIot-nrv-widget .nrv-measured {
-      font-size: 24px;
-      font-weight: 700;
-      line-height: 1.1;
-    }
-    .netatmoIot-nrv-widget .nrv-measured small {
-      font-size: 13px;
-      font-weight: 500;
-      opacity: 0.8;
-    }
-    .netatmoIot-nrv-widget .nrv-heating-bar-wrap {
-      margin-top: 6px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .netatmoIot-nrv-widget .nrv-heating-bar {
-      flex: 1;
-      height: 5px;
-      border-radius: 999px;
-      background: var(--nrv-border);
-      overflow: hidden;
-    }
-    .netatmoIot-nrv-widget .nrv-heating-fill {
-      height: 100%;
-      width: 0%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #fb923c, #ea580c);
-      transition: width 0.35s ease;
-    }
-    .netatmoIot-nrv-widget .nrv-heating-pct {
-      font-size: 10px;
-      font-weight: 600;
-      opacity: 0.78;
-      min-width: 28px;
-      text-align: right;
-    }
-
-    /* Setpoint stepper */
-    .netatmoIot-nrv-widget .nrv-setpoint-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: var(--nrv-surface);
-      border: 1px solid var(--nrv-border);
-      border-radius: 10px;
-      padding: 5px 8px;
-    }
-    .netatmoIot-nrv-widget .nrv-step-btn {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      border: 1px solid var(--nrv-border);
-      background: transparent;
-      color: inherit;
-      font-size: 15px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
-    }
-    .netatmoIot-nrv-widget .nrv-step-btn:hover {
-      background: var(--nrv-accent-soft);
-      border-color: var(--nrv-accent);
-    }
-    .netatmoIot-nrv-widget .nrv-setpoint-center {
-      text-align: center;
-      line-height: 1.15;
-    }
-    .netatmoIot-nrv-widget .nrv-setpoint-val {
-      font-size: 16px;
-      font-weight: 700;
-    }
-    .netatmoIot-nrv-widget .nrv-setpoint-mode {
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-      opacity: 0.75;
-    }
-
-    /* Quick mode pills */
-    .netatmoIot-nrv-widget .nrv-modes-row {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 5px;
-    }
-    .netatmoIot-nrv-widget .nrv-mode-btn {
-      border: 1px solid var(--nrv-border);
-      background: var(--nrv-surface);
-      color: inherit;
-      border-radius: 8px;
-      padding: 4px 4px;
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      transition: all 0.15s;
-    }
-    .netatmoIot-nrv-widget .nrv-mode-btn:hover {
-      border-color: var(--nrv-accent);
-    }
-    .netatmoIot-nrv-widget .nrv-mode-btn.is-active {
-      background: var(--nrv-accent);
-      border-color: var(--nrv-accent);
-      color: #ffffff;
-    }
-
-    /* Status badges (open window, anticipating) */
-    .netatmoIot-nrv-widget .nrv-badges {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-    }
-    .netatmoIot-nrv-widget .nrv-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 10px;
-      font-weight: 600;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.16);
-      color: var(--nrv-cool);
-    }
-    .netatmoIot-nrv-widget .nrv-badge.is-warn {
-      background: rgba(245, 158, 11, 0.18);
-      color: var(--nrv-warn);
-    }
-
-    /* Telemetry footer (Status, Battery, RF, Firmware + Prominent Refresh Button) */
-    .netatmoIot-nrv-widget .nrv-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding-top: 6px;
-      border-top: 1px solid var(--nrv-border);
-      font-size: 11px;
-    }
-    .netatmoIot-nrv-widget .nrv-footer-metrics {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-      flex-wrap: wrap;
-    }
-    .netatmoIot-nrv-widget .nrv-metric {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      opacity: 0.92;
-    }
-    .netatmoIot-nrv-widget .nrv-bat-ok { color: var(--nrv-ok); }
-    .netatmoIot-nrv-widget .nrv-bat-warn { color: var(--nrv-warn); }
-    .netatmoIot-nrv-widget .nrv-bat-low { color: var(--nrv-danger); }
-
-    .netatmoIot-nrv-widget .nrv-rf-bars {
-      display: inline-flex;
-      align-items: flex-end;
-      gap: 2px;
-      height: 12px;
-    }
-    .netatmoIot-nrv-widget .nrv-rf-bars span {
-      width: 3px;
-      border-radius: 1px;
-      background: var(--nrv-border);
-    }
-    .netatmoIot-nrv-widget .nrv-rf-bars span:nth-child(1) { height: 4px; }
-    .netatmoIot-nrv-widget .nrv-rf-bars span:nth-child(2) { height: 7px; }
-    .netatmoIot-nrv-widget .nrv-rf-bars span:nth-child(3) { height: 10px; }
-    .netatmoIot-nrv-widget .nrv-rf-bars span:nth-child(4) { height: 12px; }
-    .netatmoIot-nrv-widget .nrv-rf-bars span.on {
-      background: var(--nrv-cool);
-    }
-    .netatmoIot-nrv-widget .nrv-fw {
-      font-size: 10px;
-      opacity: 0.65;
-    }
-    .netatmoIot-nrv-widget .nrv-refresh-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 26px;
-      height: 26px;
-      padding: 0;
-      border-radius: 50%;
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      background: rgba(56, 189, 248, 0.16);
-      color: var(--nrv-cool);
-      line-height: 1;
-      cursor: pointer;
-      flex-shrink: 0;
-      transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.15s;
-    }
-    .netatmoIot-nrv-widget .nrv-refresh-btn:hover {
-      background: var(--nrv-cool);
-      border-color: var(--nrv-cool);
-      color: #0f172a;
-    }
-    .netatmoIot-nrv-widget .nrv-refresh-btn i {
-      display: block;
-      font-size: 12px;
-      line-height: 1;
-    }
-    .netatmoIot-nrv-widget .nrv-refresh-btn.is-spinning i {
-      animation: nrvSpin 0.8s linear infinite;
-    }
-    @keyframes nrvSpin {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    .netatmoIot-nrv-widget .nrv-no-room {
-      text-align: center;
-      font-size: 11px;
-      opacity: 0.72;
-      padding: 8px;
-      border-radius: 8px;
-      background: var(--nrv-surface);
-    }
-  </style>
+  <link rel="stylesheet" href="plugins/netatmoIot/core/template/css/netatmoIot.widgets.css?v=1">
 
   <div class="widget-name nrv-header #hide_header#">
     <div class="nrv-title-wrap">
@@ -407,7 +39,7 @@
       </div>
     </div>
 
-    <div class="nrv-badges">
+    <div class="nrv-badges #badges_hidden#">
       <span class="nrv-badge is-warn #open_window_hidden# nrv-badge-window"><i class="fas fa-wind"></i> {{Fenêtre ouverte}}</span>
       <span class="nrv-badge #anticipating_hidden# nrv-badge-anticip"><i class="fas fa-clock"></i> {{Anticipation}}</span>
     </div>
@@ -422,7 +54,7 @@
         <button type="button" class="nrv-step-btn nrv-btn-plus" title="{{Augmenter de 0.5 °C}}">+</button>
       </div>
 
-      <div class="nrv-modes-row" style="margin-top:6px;">
+      <div class="nrv-modes-row">
         <button type="button" class="nrv-mode-btn #mode_schedule_active#" data-mode="schedule" data-cmd_id="#room_mode_home_id#" title="{{Retour au planning}}">
           <i class="fas fa-calendar-alt"></i> {{Auto}}
         </button>
@@ -459,7 +91,7 @@
         <span class="nrv-fw" title="{{Firmware}}">#firmware_display#</span>
       </div>
 
-      <button type="button" class="nrv-refresh-btn" data-cmd_id="#refresh_id#" title="{{Rafraîchir}}" aria-label="{{Rafraîchir}}">
+      <button type="button" class="nrv-refresh-btn #refresh_hidden#" data-cmd_id="#refresh_id#" title="{{Rafraîchir}}" aria-label="{{Rafraîchir}}">
         <i class="fas fa-sync-alt"></i>
       </button>
     </div>
@@ -467,226 +99,47 @@
 
   <script>
     (function () {
-      const root = document.querySelector('.netatmoIot-nrv-widget[data-eqLogic_uid="#uid#"]');
-      if (!root) return;
-
-      const ids = {
-        refresh: '#refresh_id#',
-        reachable: '#reachable_id#',
-        batteryPercent: '#battery_percent_id#',
-        rfStrength: '#rf_strength_id#',
-        anticipating: '#anticipating_id#',
-        roomTemp: '#room_temp_id#',
-        roomSetpoint: '#room_setpoint_id#',
-        roomMode: '#room_mode_id#',
-        roomHeatingPower: '#room_heating_power_id#',
-        roomOpenWindow: '#room_open_window_id#',
-        roomSetTemp: '#room_set_temp_id#'
+      const cfg = {
+        selector: '.netatmoIot-nrv-widget',
+        prefix: 'nrv',
+        uid: '#uid#',
+        initialSetpoint: '#room_setpoint_raw#',
+        ids: {
+          refresh: '#refresh_id#',
+          reachable: '#reachable_id#',
+          batteryPercent: '#battery_percent_id#',
+          rfStrength: '#rf_strength_id#',
+          anticipating: '#anticipating_id#',
+          roomAnticipating: '#room_anticipating_id#',
+          roomTemp: '#room_temp_id#',
+          roomSetpoint: '#room_setpoint_id#',
+          roomMode: '#room_mode_id#',
+          roomHeatingPower: '#room_heating_power_id#',
+          roomOpenWindow: '#room_open_window_id#',
+          roomSetTemp: '#room_set_temp_id#'
+        },
+        modeLabels: {
+          schedule: '{{Planning}}',
+          manual: '{{Manuel}}',
+          max: '{{Max}}',
+          off: '{{Off}}',
+          away: '{{Absent}}',
+          hg: '{{Hors-gel}}',
+          home: '{{Planning}}'
+        }
       };
-
-      const modeLabels = {
-        schedule: '{{Planning}}',
-        manual: '{{Manuel}}',
-        max: '{{Max}}',
-        off: '{{Off}}',
-        away: '{{Absent}}',
-        hg: '{{Hors-gel}}',
-        home: '{{Planning}}'
-      };
-
-      let currentSetpoint = parseFloat('#room_setpoint_raw#');
-      if (isNaN(currentSetpoint)) currentSetpoint = 20.0;
-      let debounceTimer = null;
-
-      function formatTemp(val) {
-        const num = parseFloat(val);
-        return isNaN(num) ? '--' : num.toFixed(1);
-      }
-
-      function updateSetpointDisplay(val) {
-        const spEl = root.querySelector('.nrv-sp-num');
-        const einkEl = root.querySelector('.nrv-eink');
-        const formatted = formatTemp(val);
-        if (spEl) spEl.textContent = formatted;
-        if (einkEl && formatted !== '--') einkEl.textContent = formatted + '°';
-      }
-
-      function updateModeUI(mode) {
-        const m = String(mode || '').toLowerCase();
-        const labelEl = root.querySelector('.nrv-setpoint-mode');
-        if (labelEl) labelEl.textContent = modeLabels[m] || m || '--';
-
-        root.querySelectorAll('.nrv-mode-btn').forEach(function (btn) {
-          const target = btn.dataset.mode;
-          const active = (target === 'schedule' && (m === 'schedule' || m === 'home')) || target === m;
-          btn.classList.toggle('is-active', active);
-        });
-      }
-
-      function updateHeatingUI(power) {
-        const pct = Math.max(0, Math.min(100, parseInt(power, 10) || 0));
-        const dial = root.querySelector('.nrv-dial-row');
-        const fill = root.querySelector('.nrv-heating-fill');
-        const pctEl = root.querySelector('.nrv-heating-pct');
-        if (dial) dial.classList.toggle('is-heating', pct > 0);
-        if (fill) fill.style.width = pct + '%';
-        if (pctEl) pctEl.textContent = pct + '%';
-      }
-
-      function updateBatteryUI(pctVal) {
-        const pct = Math.max(0, Math.min(100, parseInt(pctVal, 10) || 0));
-        const wrap = root.querySelector('.nrv-battery');
-        const valEl = root.querySelector('.nrv-battery-val');
-        const iconEl = wrap ? wrap.querySelector('i') : null;
-        if (valEl) valEl.textContent = pct + '%';
-        if (wrap) {
-          wrap.classList.remove('nrv-bat-ok', 'nrv-bat-warn', 'nrv-bat-low');
-          wrap.classList.add(pct <= 20 ? 'nrv-bat-low' : (pct <= 45 ? 'nrv-bat-warn' : 'nrv-bat-ok'));
-        }
-        if (iconEl) {
-          iconEl.className = pct >= 85 ? 'fas fa-battery-full'
-            : pct >= 60 ? 'fas fa-battery-three-quarters'
-            : pct >= 35 ? 'fas fa-battery-half'
-            : pct >= 15 ? 'fas fa-battery-quarter'
-            : 'fas fa-battery-empty';
+      if (window.netatmoIotWidgets && typeof window.netatmoIotWidgets.init === 'function') {
+        window.netatmoIotWidgets.init(cfg);
+      } else {
+        window._netatmoIotWidgetQueue = window._netatmoIotWidgetQueue || [];
+        window._netatmoIotWidgetQueue.push(cfg);
+        if (!window._netatmoIotWidgetScriptLoading) {
+          window._netatmoIotWidgetScriptLoading = true;
+          const s = document.createElement('script');
+          s.src = 'plugins/netatmoIot/core/template/js/netatmoIot.widgets.js?v=1';
+          document.head.appendChild(s);
         }
       }
-
-      function updateRfUI(rfVal) {
-        const val = parseInt(rfVal, 10);
-        const valEl = root.querySelector('.nrv-rf-val');
-        const bars = root.querySelectorAll('.nrv-rf-bars span');
-        if (valEl) valEl.textContent = isNaN(val) ? '--' : String(val);
-        let level = 0;
-        if (!isNaN(val)) {
-          if (val <= 60) level = 4;
-          else if (val <= 70) level = 3;
-          else if (val <= 80) level = 2;
-          else level = 1;
-        }
-        bars.forEach(function (bar, idx) {
-          bar.classList.toggle('on', idx < level);
-        });
-      }
-
-      // Refresh button
-      const refreshBtn = root.querySelector('.nrv-refresh-btn');
-      if (refreshBtn && ids.refresh) {
-        refreshBtn.addEventListener('click', function () {
-          refreshBtn.classList.add('is-spinning');
-          jeedom.cmd.execute({
-            id: ids.refresh,
-            complete: function () {
-              setTimeout(function () { refreshBtn.classList.remove('is-spinning'); }, 450);
-            }
-          });
-        });
-      }
-
-      // Setpoint +/- with 500ms debounce to preserve Netatmo API quota
-      function stepSetpoint(delta) {
-        if (!ids.roomSetTemp) return;
-        currentSetpoint = Math.max(5.0, Math.min(30.0, Math.round((currentSetpoint + delta) * 2) / 2));
-        updateSetpointDisplay(currentSetpoint);
-        updateModeUI('manual');
-
-        if (debounceTimer) clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(function () {
-          jeedom.cmd.execute({
-            id: ids.roomSetTemp,
-            value: { slider: currentSetpoint }
-          });
-        }, 500);
-      }
-
-      const btnMinus = root.querySelector('.nrv-btn-minus');
-      const btnPlus = root.querySelector('.nrv-btn-plus');
-      if (btnMinus) btnMinus.addEventListener('click', function () { stepSetpoint(-0.5); });
-      if (btnPlus) btnPlus.addEventListener('click', function () { stepSetpoint(0.5); });
-
-      // Quick mode buttons
-      root.querySelectorAll('.nrv-mode-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          const cmdId = btn.dataset.cmd_id;
-          if (!cmdId) return;
-          updateModeUI(btn.dataset.mode);
-          jeedom.cmd.execute({ id: cmdId });
-        });
-      });
-
-      // Live updates from Jeedom event bus (safe for multiple NRVs in the same room + paired room tile)
-      function subscribeCmd(cmdId, handler) {
-        if (!cmdId || typeof jeedom === 'undefined' || !jeedom.cmd || typeof jeedom.cmd.addUpdateFunction !== 'function') return;
-        window._netatmoIotCmdBus = window._netatmoIotCmdBus || {};
-        let entry = window._netatmoIotCmdBus[cmdId];
-
-        function installDispatcher(busEntry) {
-          const dispatcher = function (_opt) {
-            if (typeof busEntry.prev === 'function') {
-              try { busEntry.prev(_opt); } catch (e) {}
-            }
-            busEntry.listeners.forEach(function (item, key) {
-              if (!document.contains(item.root)) {
-                busEntry.listeners.delete(key);
-                return;
-              }
-              try { item.fn(_opt); } catch (e) {}
-            });
-          };
-          dispatcher._isNetatmoIotBus = true;
-          jeedom.cmd.addUpdateFunction(cmdId, dispatcher);
-        }
-
-        if (!entry) {
-          const prev = (jeedom.cmd.update && typeof jeedom.cmd.update[cmdId] === 'function' && !jeedom.cmd.update[cmdId]._isNetatmoIotBus)
-            ? jeedom.cmd.update[cmdId]
-            : null;
-          entry = { prev: prev, listeners: new Map() };
-          window._netatmoIotCmdBus[cmdId] = entry;
-          installDispatcher(entry);
-        } else if (jeedom.cmd.update && typeof jeedom.cmd.update[cmdId] === 'function' && !jeedom.cmd.update[cmdId]._isNetatmoIotBus) {
-          entry.prev = jeedom.cmd.update[cmdId];
-          installDispatcher(entry);
-        }
-
-        entry.listeners.set('#uid#', { root: root, fn: handler });
-      }
-
-      subscribeCmd(ids.reachable, function (_opt) {
-        const dot = root.querySelector('.nrv-status-dot');
-        if (dot) dot.classList.toggle('is-offline', parseInt(_opt.display_value, 10) !== 1);
-      });
-      subscribeCmd(ids.batteryPercent, function (_opt) {
-        updateBatteryUI(_opt.display_value);
-      });
-      subscribeCmd(ids.rfStrength, function (_opt) {
-        updateRfUI(_opt.display_value);
-      });
-      subscribeCmd(ids.anticipating, function (_opt) {
-        const badge = root.querySelector('.nrv-badge-anticip');
-        if (badge) badge.classList.toggle('hidden', parseInt(_opt.display_value, 10) !== 1);
-      });
-      subscribeCmd(ids.roomTemp, function (_opt) {
-        const el = root.querySelector('.nrv-measured-val');
-        if (el) el.textContent = formatTemp(_opt.display_value);
-      });
-      subscribeCmd(ids.roomSetpoint, function (_opt) {
-        const val = parseFloat(_opt.display_value);
-        if (!isNaN(val)) {
-          currentSetpoint = val;
-          updateSetpointDisplay(val);
-        }
-      });
-      subscribeCmd(ids.roomMode, function (_opt) {
-        updateModeUI(_opt.display_value);
-      });
-      subscribeCmd(ids.roomHeatingPower, function (_opt) {
-        updateHeatingUI(_opt.display_value);
-      });
-      subscribeCmd(ids.roomOpenWindow, function (_opt) {
-        const badge = root.querySelector('.nrv-badge-window');
-        if (badge) badge.classList.toggle('hidden', parseInt(_opt.display_value, 10) !== 1);
-      });
     })();
   </script>
 </div>

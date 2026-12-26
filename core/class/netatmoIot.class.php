@@ -121,7 +121,9 @@ class netatmoIot extends eqLogic {
             'modules' => 0,
             'created' => 0,
             'updated' => 0,
+            'orphans' => 0,
         ];
+        $seenLogicalIds = [];
 
         $energyHomes = array_values(array_filter($homes, [self::class, 'isEnergyHome']));
         $multipleHomes = count($energyHomes) > 1;
@@ -169,8 +171,10 @@ class netatmoIot extends eqLogic {
             $stats['homes']++;
 
             // 1. Sync Home eqLogic
+            $homeLogicalId = 'home_' . $homeId;
+            $seenLogicalIds[$homeLogicalId] = true;
             $homeEq = self::syncSingleEquipment(
-                'home_' . $homeId,
+                $homeLogicalId,
                 $homeName,
                 'home',
                 [
@@ -211,8 +215,10 @@ class netatmoIot extends eqLogic {
                 $stats['rooms']++;
 
                 // 2. Sync Room eqLogic
+                $roomLogicalId = 'room_' . $homeId . '_' . $roomId;
+                $seenLogicalIds[$roomLogicalId] = true;
                 self::syncSingleEquipment(
-                    'room_' . $homeId . '_' . $roomId,
+                    $roomLogicalId,
                     $displayName,
                     'room',
                     [
@@ -239,8 +245,10 @@ class netatmoIot extends eqLogic {
                 $displayName = $multipleHomes ? ($moduleName . ' (' . $homeName . ')') : $moduleName;
                 $stats['modules']++;
 
+                $moduleLogicalId = 'module_' . $moduleId;
+                $seenLogicalIds[$moduleLogicalId] = true;
                 self::syncSingleEquipment(
-                    'module_' . $moduleId,
+                    $moduleLogicalId,
                     $displayName,
                     $moduleType,
                     [
@@ -265,14 +273,32 @@ class netatmoIot extends eqLogic {
             }
         }
 
+        // Detect local eqLogics no longer present in Netatmo homesdata (log only, never auto-delete)
+        foreach (eqLogic::byType(self::PLUGIN_ID) as $existingEq) {
+            $lid = (string) $existingEq->getLogicalId();
+            if ($lid !== '' && !isset($seenLogicalIds[$lid])) {
+                $stats['orphans']++;
+                log::add(
+                    self::PLUGIN_ID,
+                    'warning',
+                    sprintf(
+                        'Équipement orphelin détecté : "%s" (logicalId=%s) n\'est plus présent dans /api/homesdata. Vous pouvez le supprimer manuellement s\'il a été retiré de votre compte Netatmo.',
+                        $existingEq->getName(),
+                        $lid
+                    )
+                );
+            }
+        }
+
         config::save('last_sync_at', time(), self::PLUGIN_ID);
         log::add(self::PLUGIN_ID, 'info', sprintf(
-            'Synchronisation Netatmo Energy terminée : %d maison(s), %d pièce(s), %d module(s) (%d créé(s), %d mis à jour).',
+            'Synchronisation Netatmo Energy terminée : %d maison(s), %d pièce(s), %d module(s) (%d créé(s), %d mis à jour, %d orphelin(s)).',
             $stats['homes'],
             $stats['rooms'],
             $stats['modules'],
             $stats['created'],
-            $stats['updated']
+            $stats['updated'],
+            $stats['orphans']
         ));
 
         return $stats;
@@ -280,8 +306,10 @@ class netatmoIot extends eqLogic {
 
     /**
      * Refreshes all distinct homes that have at least one enabled eqLogic.
+     *
+     * @return array{refreshed: int, errors: array<string, string>}
      */
-    public static function refreshAllHomes(bool $force = false): void {
+    public static function refreshAllHomes(bool $force = false): array {
         $homeIds = [];
         foreach (eqLogic::byType(self::PLUGIN_ID, true) as $eqLogic) {
             $homeId = (string) $eqLogic->getConfiguration('home_id', '');
@@ -290,13 +318,23 @@ class netatmoIot extends eqLogic {
             }
         }
 
+        $refreshed = 0;
+        $errors = [];
+
         foreach (array_keys($homeIds) as $homeId) {
             try {
                 self::refreshHomeStatus($homeId, $force);
+                $refreshed++;
             } catch (Throwable $e) {
+                $errors[$homeId] = $e->getMessage();
                 log::add(self::PLUGIN_ID, 'error', 'Erreur homestatus pour home_id=' . $homeId . ' : ' . $e->getMessage());
             }
         }
+
+        return [
+            'refreshed' => $refreshed,
+            'errors' => $errors,
+        ];
     }
 
     /**
@@ -894,6 +932,7 @@ class netatmoIot extends eqLogic {
             'mode' => '',
             'heating_power' => '',
             'open_window' => '',
+            'anticipating' => '',
             'set_temp' => '',
             'mode_home' => '',
             'mode_max' => '',
@@ -927,6 +966,7 @@ class netatmoIot extends eqLogic {
                 'mode' => $roomEq->readCmdId('therm_setpoint_mode'),
                 'heating_power' => $roomEq->readCmdId('heating_power_request'),
                 'open_window' => $roomEq->readCmdId('open_window'),
+                'anticipating' => $roomEq->readCmdId('anticipating'),
                 'set_temp' => $roomEq->readCmdId('set_temp'),
                 'mode_home' => $roomEq->readCmdId('mode_home'),
                 'mode_max' => $roomEq->readCmdId('mode_max'),
@@ -935,20 +975,23 @@ class netatmoIot extends eqLogic {
         }
 
         $modeLabels = [
-            'schedule' => 'Planning',
-            'home' => 'Planning',
-            'manual' => 'Manuel',
-            'max' => 'Max',
-            'off' => 'Off',
-            'away' => 'Absent',
-            'hg' => 'Hors-gel',
+            'schedule' => '{{Planning}}',
+            'home' => '{{Planning}}',
+            'manual' => '{{Manuel}}',
+            'max' => '{{Max}}',
+            'off' => '{{Off}}',
+            'away' => '{{Absent}}',
+            'hg' => '{{Hors-gel}}',
         ];
+
+        $refreshId = $this->readCmdId('refresh');
+        $hasBadges = $openWindow || $anticipating;
 
         return [
             '#hide_header#' => $hideHeader,
             '#room_name#' => htmlspecialchars($roomName, ENT_QUOTES, 'UTF-8'),
             '#reachable_class#' => $isOnline ? '' : 'is-offline',
-            '#reachable_title#' => $isOnline ? 'En ligne' : 'Hors ligne',
+            '#reachable_title#' => $isOnline ? '{{En ligne}}' : '{{Hors ligne}}',
             '#heating_class#' => $heatingPower > 0 ? 'is-heating' : '',
             '#boiler_hero_class#' => $boilerOn ? 'is-heating' : '',
             '#boiler_pill_class#' => $boilerOn ? 'is-on' : '',
@@ -963,10 +1006,12 @@ class netatmoIot extends eqLogic {
             '#mode_schedule_active#' => in_array($roomMode, ['schedule', 'home'], true) ? 'is-active' : '',
             '#mode_max_active#' => $roomMode === 'max' ? 'is-active' : '',
             '#mode_off_active#' => $roomMode === 'off' ? 'is-active' : '',
+            '#badges_hidden#' => $hasBadges ? '' : 'hidden',
             '#open_window_hidden#' => $openWindow ? '' : 'hidden',
             '#anticipating_hidden#' => $anticipating ? '' : 'hidden',
             '#room_controls_hidden#' => $hasRoom ? '' : 'hidden',
             '#no_room_hidden#' => $hasRoom ? 'hidden' : '',
+            '#refresh_hidden#' => $refreshId !== '' ? '' : 'hidden',
             '#battery_percent#' => $batteryPercent !== null ? (string) $batteryPercent : '--',
             '#battery_state#' => htmlspecialchars($batteryState, ENT_QUOTES, 'UTF-8'),
             '#battery_level#' => htmlspecialchars($batteryLevel, ENT_QUOTES, 'UTF-8'),
@@ -979,7 +1024,7 @@ class netatmoIot extends eqLogic {
             '#rf_bar_3#' => $rfBars >= 3 ? 'on' : '',
             '#rf_bar_4#' => $rfBars >= 4 ? 'on' : '',
             '#firmware_display#' => htmlspecialchars($fwDisplay, ENT_QUOTES, 'UTF-8'),
-            '#refresh_id#' => $this->readCmdId('refresh'),
+            '#refresh_id#' => $refreshId,
             '#reachable_id#' => $this->readCmdId('reachable'),
             '#boiler_status_id#' => $this->readCmdId('boiler_status'),
             '#battery_percent_id#' => $this->readCmdId('battery_percent'),
@@ -990,6 +1035,7 @@ class netatmoIot extends eqLogic {
             '#room_mode_id#' => $roomCmdIds['mode'],
             '#room_heating_power_id#' => $roomCmdIds['heating_power'],
             '#room_open_window_id#' => $roomCmdIds['open_window'],
+            '#room_anticipating_id#' => $roomCmdIds['anticipating'],
             '#room_set_temp_id#' => $roomCmdIds['set_temp'],
             '#room_mode_home_id#' => $roomCmdIds['mode_home'],
             '#room_mode_max_id#' => $roomCmdIds['mode_max'],
@@ -1089,9 +1135,7 @@ class netatmoIotCmd extends cmd {
                     $client->setRoomThermPoint($homeId, $roomId, 'manual', $temp, $endTime);
                     $eqLogic->checkAndUpdateCmd('therm_setpoint_temperature', $temp);
                     $eqLogic->checkAndUpdateCmd('therm_setpoint_mode', 'manual');
-                    if ($endTime !== null) {
-                        $eqLogic->checkAndUpdateCmd('therm_setpoint_end_time', date('Y-m-d H:i', $endTime));
-                    }
+                    $eqLogic->checkAndUpdateCmd('therm_setpoint_end_time', $endTime !== null ? date('Y-m-d H:i', $endTime) : '');
                     netatmoIot::refreshLinkedValvesWidget($homeId, $roomId);
                     return null;
 
@@ -1106,9 +1150,7 @@ class netatmoIotCmd extends cmd {
                     $endTime = $eqLogic->computeManualEndTime();
                     $client->setRoomThermPoint($homeId, $roomId, 'max', null, $endTime);
                     $eqLogic->checkAndUpdateCmd('therm_setpoint_mode', 'max');
-                    if ($endTime !== null) {
-                        $eqLogic->checkAndUpdateCmd('therm_setpoint_end_time', date('Y-m-d H:i', $endTime));
-                    }
+                    $eqLogic->checkAndUpdateCmd('therm_setpoint_end_time', $endTime !== null ? date('Y-m-d H:i', $endTime) : '');
                     netatmoIot::refreshLinkedValvesWidget($homeId, $roomId);
                     return null;
 
