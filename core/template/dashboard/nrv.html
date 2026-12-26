@@ -5,7 +5,7 @@
      data-version="#version#"
      data-eqLogic_name="#name_display#"
      data-cat="#category#"
-     style="min-width:230px;min-height:255px;width:#width#;height:#height#;#style#">
+     style="min-width:230px;min-height:245px;width:#width#;height:#height#;#style#">
 
   <style>
     .netatmoIot-nrv-widget {
@@ -16,22 +16,28 @@
       --nrv-warn: #f59e0b;
       --nrv-danger: #ef4444;
       --nrv-surface: rgba(128, 128, 128, 0.10);
-      --nrv-border: rgba(128, 128, 128, 0.22);
+      --nrv-border: rgba(128, 128, 128, 0.24);
       border-radius: 12px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
     }
+    .netatmoIot-nrv-widget .hidden {
+      display: none !important;
+    }
     .netatmoIot-nrv-widget .widget-name.nrv-header {
       display: flex !important;
       align-items: center;
       justify-content: space-between;
-      padding: 6px 10px 4px 10px;
+      padding: 6px 10px 2px 10px;
       gap: 6px;
       height: auto;
-      min-height: 28px;
+      min-height: 24px;
       line-height: normal;
       text-align: left;
+    }
+    .netatmoIot-nrv-widget .widget-name.nrv-header.hidden {
+      display: none !important;
     }
     .netatmoIot-nrv-widget .nrv-title-wrap {
       display: flex;
@@ -40,6 +46,15 @@
       min-width: 0;
       flex: 1;
       line-height: 1.2;
+    }
+    .netatmoIot-nrv-widget .nrv-title {
+      font-weight: 600;
+      font-size: 13px;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-decoration: none;
     }
     .netatmoIot-nrv-widget .nrv-status-dot {
       width: 8px;
@@ -53,54 +68,13 @@
       background: var(--nrv-danger);
       box-shadow: 0 0 6px var(--nrv-danger);
     }
-    .netatmoIot-nrv-widget .nrv-title {
-      font-weight: 600;
-      font-size: 13px;
-      line-height: 1.2;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      text-decoration: none;
-    }
-    .netatmoIot-nrv-widget .nrv-refresh-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 22px;
-      height: 22px;
-      flex-shrink: 0;
-      position: static;
-      float: none;
-      margin: 0;
-      padding: 0;
-      line-height: 1;
-      cursor: pointer;
-      opacity: 0.72;
-      transition: opacity 0.2s, transform 0.3s;
-    }
-    .netatmoIot-nrv-widget .nrv-refresh-btn i {
-      display: block;
-      font-size: 12px;
-      line-height: 1;
-      margin: 0;
-    }
-    .netatmoIot-nrv-widget .nrv-refresh-btn:hover {
-      opacity: 1;
-    }
-    .netatmoIot-nrv-widget .nrv-refresh-btn.is-spinning i {
-      animation: nrvSpin 0.8s linear infinite;
-    }
-    @keyframes nrvSpin {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
 
     .netatmoIot-nrv-widget .nrv-body {
       flex: 1;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 4px 12px 10px 12px;
+      padding: 8px 12px 10px 12px;
       gap: 8px;
     }
 
@@ -167,11 +141,14 @@
     }
     .netatmoIot-nrv-widget .nrv-room-label {
       font-size: 11px;
-      opacity: 0.72;
+      opacity: 0.78;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       margin-bottom: 2px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
     }
     .netatmoIot-nrv-widget .nrv-measured {
       font-size: 24px;
@@ -307,25 +284,29 @@
       background: rgba(245, 158, 11, 0.18);
       color: var(--nrv-warn);
     }
-    .netatmoIot-nrv-widget .nrv-badge.hidden {
-      display: none;
-    }
 
-    /* Telemetry footer (Battery, RF, Firmware) */
+    /* Telemetry footer (Status, Battery, RF, Firmware + Prominent Refresh Button) */
     .netatmoIot-nrv-widget .nrv-footer {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       padding-top: 6px;
       border-top: 1px solid var(--nrv-border);
       font-size: 11px;
+    }
+    .netatmoIot-nrv-widget .nrv-footer-metrics {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex-wrap: wrap;
     }
     .netatmoIot-nrv-widget .nrv-metric {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      opacity: 0.9;
+      opacity: 0.92;
     }
     .netatmoIot-nrv-widget .nrv-bat-ok { color: var(--nrv-ok); }
     .netatmoIot-nrv-widget .nrv-bat-warn { color: var(--nrv-warn); }
@@ -353,6 +334,41 @@
       font-size: 10px;
       opacity: 0.65;
     }
+    .netatmoIot-nrv-widget .nrv-refresh-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--nrv-cool);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.15s;
+    }
+    .netatmoIot-nrv-widget .nrv-refresh-btn:hover {
+      background: var(--nrv-cool);
+      border-color: var(--nrv-cool);
+      color: #0f172a;
+    }
+    .netatmoIot-nrv-widget .nrv-refresh-btn i {
+      display: block;
+      font-size: 11px;
+      line-height: 1;
+    }
+    .netatmoIot-nrv-widget .nrv-refresh-btn.is-spinning i {
+      animation: nrvSpin 0.8s linear infinite;
+    }
+    @keyframes nrvSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
     .netatmoIot-nrv-widget .nrv-no-room {
       text-align: center;
       font-size: 11px;
@@ -363,14 +379,10 @@
     }
   </style>
 
-  <div class="widget-name nrv-header">
+  <div class="widget-name nrv-header #hide_header#">
     <div class="nrv-title-wrap">
-      <span class="nrv-status-dot #reachable_class#" title="#reachable_title#"></span>
       <a href="#eqLink#" class="nrv-title">#name_display# <span class="object_name">#object_name#</span></a>
     </div>
-    <span class="nrv-refresh-btn" data-cmd_id="#refresh_id#" title="{{Rafraîchir}}">
-      <i class="fas fa-sync-alt"></i>
-    </span>
   </div>
 
   <div class="nrv-body">
@@ -381,7 +393,10 @@
       </div>
 
       <div class="nrv-temps">
-        <div class="nrv-room-label"><i class="fas fa-door-open"></i> #room_name#</div>
+        <div class="nrv-room-label">
+          <span class="nrv-status-dot #reachable_class#" title="#reachable_title#"></span>
+          <span>#room_name#</span>
+        </div>
         <div class="nrv-measured">
           <span class="nrv-measured-val">#room_temp#</span><small> °C</small>
         </div>
@@ -427,22 +442,29 @@
     </div>
 
     <div class="nrv-footer">
-      <span class="nrv-metric nrv-battery #battery_class#" title="{{Batterie}} : #battery_state# (#battery_level# mV)">
-        <i class="#battery_icon#"></i>
-        <span class="nrv-battery-val">#battery_percent#%</span>
-      </span>
-
-      <span class="nrv-metric nrv-rf" title="{{Signal RF}} : #rf_strength#">
-        <span class="nrv-rf-bars" data-level="#rf_bars#">
-          <span class="#rf_bar_1#"></span>
-          <span class="#rf_bar_2#"></span>
-          <span class="#rf_bar_3#"></span>
-          <span class="#rf_bar_4#"></span>
+      <div class="nrv-footer-metrics">
+        <span class="nrv-metric nrv-battery #battery_class#" title="{{Batterie}} : #battery_state# (#battery_level# mV)">
+          <i class="#battery_icon#"></i>
+          <span class="nrv-battery-val">#battery_percent#%</span>
         </span>
-        <span class="nrv-rf-val">#rf_strength#</span>
-      </span>
 
-      <span class="nrv-fw" title="{{Firmware}}">#firmware_display#</span>
+        <span class="nrv-metric nrv-rf" title="{{Signal RF}} : #rf_strength#">
+          <span class="nrv-rf-bars" data-level="#rf_bars#">
+            <span class="#rf_bar_1#"></span>
+            <span class="#rf_bar_2#"></span>
+            <span class="#rf_bar_3#"></span>
+            <span class="#rf_bar_4#"></span>
+          </span>
+          <span class="nrv-rf-val">#rf_strength#</span>
+        </span>
+
+        <span class="nrv-fw" title="{{Firmware}}">#firmware_display#</span>
+      </div>
+
+      <button type="button" class="nrv-refresh-btn" data-cmd_id="#refresh_id#" title="{{Rafraîchir}}">
+        <i class="fas fa-sync-alt"></i>
+        <span>{{MàJ}}</span>
+      </button>
     </div>
   </div>
 

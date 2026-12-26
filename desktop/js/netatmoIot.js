@@ -121,12 +121,13 @@
 
 function printEqLogic(_eqLogic) {
     const deviceType = (_eqLogic && _eqLogic.configuration && _eqLogic.configuration.device_type) ? _eqLogic.configuration.device_type : '';
+    const hasCustomWidget = ['NRV', 'NATherm1', 'OTM'].includes(deviceType);
     document.querySelectorAll('.netatmoIot-room-only').forEach(function (el) {
         el.style.display = (deviceType === 'room') ? '' : 'none';
     });
-    document.querySelectorAll('.netatmoIot-nrv-only').forEach(function (el) {
-        el.style.display = (deviceType === 'NRV') ? '' : 'none';
-        if (deviceType === 'NRV') {
+    document.querySelectorAll('.netatmoIot-widget-only').forEach(function (el) {
+        el.style.display = hasCustomWidget ? '' : 'none';
+        if (hasCustomWidget) {
             const cb = el.querySelector('input[data-l2key="use_custom_widget"]');
             if (cb && (!_eqLogic.configuration || typeof _eqLogic.configuration.use_custom_widget === 'undefined' || _eqLogic.configuration.use_custom_widget === '')) {
                 cb.checked = true;

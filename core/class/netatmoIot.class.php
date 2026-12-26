@@ -25,6 +25,11 @@ class netatmoIot extends eqLogic {
     public const PLUGIN_ID = 'netatmoIot';
     public const ENERGY_MODULE_TYPES = ['NAPlug', 'NATherm1', 'NRV', 'OTH', 'OTM'];
     public const ROOM_ENERGY_MODULE_TYPES = ['NATherm1', 'NRV', 'OTM'];
+    public const CUSTOM_WIDGET_TEMPLATES = [
+        'NRV' => 'nrv',
+        'NATherm1' => 'thermostat',
+        'OTM' => 'thermostat',
+    ];
     public const REFRESH_COOLDOWN_SECONDS = 30;
 
     /** @var netatmoIotClient|null Optional injected client for tests */
@@ -512,7 +517,7 @@ class netatmoIot extends eqLogic {
     }
 
     /**
-     * Refreshes dashboard widget cache in a single pass for NRV valves attached to any of the given room IDs.
+     * Refreshes dashboard widget cache in a single pass for custom-widget modules (NRV, NATherm1, OTM) attached to any of the given room IDs.
      *
      * @param array<string, bool> $roomIdsMap
      */
@@ -524,7 +529,8 @@ class netatmoIot extends eqLogic {
             if (!$eq instanceof self) {
                 continue;
             }
-            if ($eq->getConfiguration('device_type', '') !== 'NRV') {
+            $deviceType = (string) $eq->getConfiguration('device_type', '');
+            if (!isset(self::CUSTOM_WIDGET_TEMPLATES[$deviceType])) {
                 continue;
             }
             $eqRoomId = (string) $eq->getConfiguration('room_id', '');
@@ -783,11 +789,13 @@ class netatmoIot extends eqLogic {
     }
 
     /**
-     * Custom dedicated widget rendering for Netatmo NRV radiator valves.
+     * Custom dedicated widget rendering for Netatmo NRV valves and Thermostats (NATherm1 / OTM).
      */
     public function toHtml($_version = 'dashboard') {
-        if ($this->getConfiguration('device_type', '') !== 'NRV'
-            || (int) $this->getConfiguration('use_custom_widget', 1) === 0) {
+        $deviceType = (string) $this->getConfiguration('device_type', '');
+        $templateName = self::CUSTOM_WIDGET_TEMPLATES[$deviceType] ?? null;
+
+        if ($templateName === null || (int) $this->getConfiguration('use_custom_widget', 1) === 0) {
             return parent::toHtml($_version);
         }
 
@@ -797,20 +805,25 @@ class netatmoIot extends eqLogic {
         }
 
         $version = jeedom::versionAlias($_version);
-        $replace = array_merge($replace, $this->buildNrvWidgetVariables());
+        $replace = array_merge($replace, $this->buildNrvWidgetVariables($version));
 
-        $html = template_replace($replace, getTemplate('core', $version, 'nrv', self::PLUGIN_ID));
-        $html = translate::exec($html, 'plugins/' . self::PLUGIN_ID . '/core/template/' . $version . '/nrv.html');
+        $html = template_replace($replace, getTemplate('core', $version, $templateName, self::PLUGIN_ID));
+        $html = translate::exec($html, 'plugins/' . self::PLUGIN_ID . '/core/template/' . $version . '/' . $templateName . '.html');
         return $this->postToHtml($_version, $html);
     }
 
     /**
-     * Builds template placeholder values for the dedicated NRV widget.
+     * Builds template placeholder values for dedicated NRV / Thermostat widgets.
      */
-    public function buildNrvWidgetVariables(): array {
+    public function buildNrvWidgetVariables(string $version = 'dashboard'): array {
+        $deviceType = (string) $this->getConfiguration('device_type', '');
         $homeId = (string) $this->getConfiguration('home_id', '');
         $roomId = (string) $this->getConfiguration('room_id', '');
         $roomName = trim((string) $this->getConfiguration('room_name', ''));
+
+        $showName = (int) $this->getDisplay('showNameOn' . $version, 1) === 1;
+        $showObjectName = (int) $this->getDisplay('showObjectNameOn' . $version, 0) === 1;
+        $hideHeader = (!$showName || !$showObjectName) ? 'hidden' : '';
 
         $roomEq = ($homeId !== '' && $roomId !== '')
             ? eqLogic::byLogicalId('room_' . $homeId . '_' . $roomId, self::PLUGIN_ID)
@@ -821,25 +834,28 @@ class netatmoIot extends eqLogic {
             $roomName = $roomEq->getName();
         }
         if ($roomName === '') {
-            $roomName = 'Vanne NRV';
+            $roomName = $deviceType === 'NRV' ? 'Vanne NRV' : 'Thermostat';
         }
 
-        // NRV module telemetry
+        // Module telemetry
         $reachableVal = $this->readInfoCmdValue('reachable', 1);
         $isOnline = (int) $reachableVal === 1;
+
+        $boilerOn = (int) $this->readInfoCmdValue('boiler_status', 0) === 1;
 
         $batteryPercentRaw = $this->readInfoCmdValue('battery_percent', '');
         $batteryPercent = is_numeric($batteryPercentRaw) ? max(0, min(100, (int) $batteryPercentRaw)) : null;
         $batteryState = (string) $this->readInfoCmdValue('battery_state', '--');
         $batteryLevel = (string) $this->readInfoCmdValue('battery_level', '--');
 
-        $batteryClass = 'nrv-bat-ok';
+        $batteryClass = $deviceType === 'NRV' ? 'nrv-bat-ok' : 'thm-bat-ok';
         $batteryIcon = 'fas fa-battery-full';
+        $batPrefix = $deviceType === 'NRV' ? 'nrv' : 'thm';
         if ($batteryPercent !== null) {
             if ($batteryPercent <= 20) {
-                $batteryClass = 'nrv-bat-low';
+                $batteryClass = $batPrefix . '-bat-low';
             } elseif ($batteryPercent <= 45) {
-                $batteryClass = 'nrv-bat-warn';
+                $batteryClass = $batPrefix . '-bat-warn';
             }
             if ($batteryPercent >= 85) {
                 $batteryIcon = 'fas fa-battery-full';
@@ -929,10 +945,15 @@ class netatmoIot extends eqLogic {
         ];
 
         return [
+            '#hide_header#' => $hideHeader,
             '#room_name#' => htmlspecialchars($roomName, ENT_QUOTES, 'UTF-8'),
             '#reachable_class#' => $isOnline ? '' : 'is-offline',
             '#reachable_title#' => $isOnline ? 'En ligne' : 'Hors ligne',
             '#heating_class#' => $heatingPower > 0 ? 'is-heating' : '',
+            '#boiler_hero_class#' => $boilerOn ? 'is-heating' : '',
+            '#boiler_pill_class#' => $boilerOn ? 'is-on' : '',
+            '#boiler_label#' => $boilerOn ? '{{Chaudière ON}}' : '{{Chaudière OFF}}',
+            '#boiler_short_label#' => $boilerOn ? 'ON' : 'OFF',
             '#eink_display#' => $einkDisplay,
             '#room_temp#' => $roomTempStr,
             '#heating_power#' => (string) $heatingPower,
@@ -960,6 +981,7 @@ class netatmoIot extends eqLogic {
             '#firmware_display#' => htmlspecialchars($fwDisplay, ENT_QUOTES, 'UTF-8'),
             '#refresh_id#' => $this->readCmdId('refresh'),
             '#reachable_id#' => $this->readCmdId('reachable'),
+            '#boiler_status_id#' => $this->readCmdId('boiler_status'),
             '#battery_percent_id#' => $this->readCmdId('battery_percent'),
             '#rf_strength_id#' => $this->readCmdId('rf_strength'),
             '#anticipating_id#' => $this->readCmdId('anticipating'),

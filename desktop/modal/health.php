@@ -174,6 +174,9 @@ foreach ($eqLogics as $eqLogic) {
         <?php if ($counts['low_battery'] > 0) : ?>
             <span class="label label-warning"><?php echo $counts['low_battery']; ?> {{batterie faible}}</span>
         <?php endif; ?>
+        <a class="btn btn-xs btn-primary" id="bt_netatmoIot_healthRefresh" style="margin-left:6px;">
+            <i class="fas fa-sync-alt"></i> {{Rafraîchir}}
+        </a>
     </div>
 </div>
 
@@ -331,6 +334,46 @@ foreach ($eqLogics as $eqLogic) {
 (function () {
     if (typeof jeedomUtils !== 'undefined' && typeof jeedomUtils.initTableSorter === 'function') {
         jeedomUtils.initTableSorter();
+    }
+
+    const btnRefresh = document.getElementById('bt_netatmoIot_healthRefresh');
+    if (btnRefresh && btnRefresh.dataset.netatmoBound !== '1') {
+        btnRefresh.dataset.netatmoBound = '1';
+        btnRefresh.addEventListener('click', function () {
+            const icon = btnRefresh.querySelector('i');
+            if (icon) icon.classList.add('fa-spin');
+            btnRefresh.classList.add('disabled');
+
+            domUtils.ajax({
+                type: 'POST',
+                url: 'plugins/netatmoIot/core/ajax/netatmoIot.ajax.php',
+                data: { action: 'refreshAll' },
+                dataType: 'json',
+                error: function (request, status, error) {
+                    if (icon) icon.classList.remove('fa-spin');
+                    btnRefresh.classList.remove('disabled');
+                    const msg = (request && typeof request === 'object' && request.message) ? request.message : (error || status || '{{Erreur de rafraîchissement}}');
+                    jeedomUtils.showAlert({ message: msg, level: 'danger' });
+                },
+                success: function (data) {
+                    if (data.state !== 'ok') {
+                        if (icon) icon.classList.remove('fa-spin');
+                        btnRefresh.classList.remove('disabled');
+                        jeedomUtils.showAlert({ message: data.result, level: 'danger' });
+                        return;
+                    }
+                    if (typeof jeeDialog !== 'undefined' && typeof jeeDialog.dialog === 'function') {
+                        jeeDialog.dialog({
+                            id: 'md_netatmoIotHealth',
+                            title: '{{Santé Netatmo IoT}}',
+                            contentUrl: 'index.php?v=d&plugin=netatmoIot&modal=health'
+                        });
+                    } else if (typeof $ !== 'undefined' && $('#md_modal').length) {
+                        $('#md_modal').load('index.php?v=d&plugin=netatmoIot&modal=health');
+                    }
+                }
+            });
+        });
     }
 })();
 </script>

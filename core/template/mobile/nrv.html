@@ -7,6 +7,9 @@
      style="padding:8px 10px;#style#">
 
   <style>
+    .netatmoIot-nrv-mobile .hidden {
+      display: none !important;
+    }
     .netatmoIot-nrv-mobile .nrvm-head {
       display: flex;
       align-items: center;
@@ -15,19 +18,6 @@
       font-weight: 600;
       font-size: 13px;
       line-height: 1.2;
-    }
-    .netatmoIot-nrv-mobile .nrvm-refresh {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 22px;
-      height: 22px;
-      line-height: 1;
-      cursor: pointer;
-    }
-    .netatmoIot-nrv-mobile .nrvm-refresh i {
-      display: block;
-      line-height: 1;
     }
     .netatmoIot-nrv-mobile .nrvm-main {
       display: flex;
@@ -59,7 +49,7 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 4px;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
     }
     .netatmoIot-nrv-mobile .nrvm-mode {
       border: 1px solid rgba(128,128,128,0.3);
@@ -76,18 +66,44 @@
     }
     .netatmoIot-nrv-mobile .nrvm-foot {
       display: flex;
+      align-items: center;
       justify-content: space-between;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(128,128,128,0.22);
       font-size: 11px;
-      opacity: 0.85;
     }
-    .netatmoIot-nrv-mobile .hidden {
-      display: none !important;
+    .netatmoIot-nrv-mobile .nrvm-refresh {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.16);
+      color: #38bdf8;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .netatmoIot-nrv-mobile .nrvm-refresh i {
+      display: block;
+      line-height: 1;
+    }
+    .netatmoIot-nrv-mobile .nrvm-refresh.is-spinning i {
+      animation: nrvmSpin 0.8s linear infinite;
+    }
+    @keyframes nrvmSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
     }
   </style>
 
-  <div class="nrvm-head">
-    <span>#name_display#</span>
-    <span class="nrvm-refresh" data-cmd_id="#refresh_id#"><i class="fas fa-sync-alt"></i></span>
+  <div class="nrvm-head #hide_header#">
+    <span>#name_display# <span class="object_name">#object_name#</span></span>
   </div>
 
   <div class="nrvm-main">
@@ -112,6 +128,9 @@
     <span><i class="#battery_icon#"></i> <span class="nrvm-bat-val">#battery_percent#</span>%</span>
     <span>RF <span class="nrvm-rf-val">#rf_strength#</span></span>
     <span class="nrvm-mode-label">#room_mode_label#</span>
+    <button type="button" class="nrvm-refresh" data-cmd_id="#refresh_id#" title="{{Rafraîchir}}">
+      <i class="fas fa-sync-alt"></i>
+    </button>
   </div>
 
   <script>
@@ -172,7 +191,13 @@
       const ref = root.querySelector('.nrvm-refresh');
       if (ref && ref.dataset.cmd_id) {
         ref.addEventListener('click', function () {
-          jeedom.cmd.execute({ id: ref.dataset.cmd_id });
+          ref.classList.add('is-spinning');
+          jeedom.cmd.execute({
+            id: ref.dataset.cmd_id,
+            complete: function () {
+              setTimeout(function () { ref.classList.remove('is-spinning'); }, 450);
+            }
+          });
         });
       }
 

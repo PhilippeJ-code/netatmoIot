@@ -1,0 +1,672 @@
+<div class="eqLogic eqLogic-widget allowResize allowReorderCmd #custom_layout# #eqLogic_class# #class# netatmoIot-thm-widget"
+     data-eqType="#eqType#"
+     data-eqLogic_id="#id#"
+     data-eqLogic_uid="#uid#"
+     data-version="#version#"
+     data-eqLogic_name="#name_display#"
+     data-cat="#category#"
+     style="min-width:240px;min-height:255px;width:#width#;height:#height#;#style#">
+
+  <style>
+    .netatmoIot-thm-widget {
+      --thm-accent: #f97316;
+      --thm-accent-soft: rgba(249, 115, 22, 0.16);
+      --thm-cool: #38bdf8;
+      --thm-ok: #22c55e;
+      --thm-warn: #f59e0b;
+      --thm-danger: #ef4444;
+      --thm-surface: rgba(128, 128, 128, 0.10);
+      --thm-border: rgba(128, 128, 128, 0.24);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .netatmoIot-thm-widget .hidden {
+      display: none !important;
+    }
+    .netatmoIot-thm-widget .widget-name.thm-header {
+      display: flex !important;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px 2px 10px;
+      gap: 6px;
+      height: auto;
+      min-height: 24px;
+      line-height: normal;
+      text-align: left;
+    }
+    .netatmoIot-thm-widget .widget-name.thm-header.hidden {
+      display: none !important;
+    }
+    .netatmoIot-thm-widget .thm-title {
+      font-weight: 600;
+      font-size: 13px;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-decoration: none;
+    }
+    .netatmoIot-thm-widget .thm-status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--thm-ok);
+      box-shadow: 0 0 6px var(--thm-ok);
+    }
+    .netatmoIot-thm-widget .thm-status-dot.is-offline {
+      background: var(--thm-danger);
+      box-shadow: 0 0 6px var(--thm-danger);
+    }
+
+    .netatmoIot-thm-widget .thm-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 8px 12px 10px 12px;
+      gap: 8px;
+    }
+
+    /* Netatmo square Thermostat card */
+    .netatmoIot-thm-widget .thm-hero {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--thm-surface);
+      border: 1px solid var(--thm-border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+    .netatmoIot-thm-widget .thm-hero.is-heating {
+      border-color: var(--thm-accent);
+      box-shadow: inset 0 0 18px var(--thm-accent-soft);
+    }
+    .netatmoIot-thm-widget .thm-square-bezel {
+      width: 62px;
+      height: 62px;
+      border-radius: 12px;
+      border: 2px solid var(--thm-border);
+      background: linear-gradient(180deg, rgba(255,255,255,0.16) 0%, rgba(128,128,128,0.08) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px;
+      flex-shrink: 0;
+    }
+    .netatmoIot-thm-widget .thm-hero.is-heating .thm-square-bezel {
+      border-color: var(--thm-accent);
+    }
+    .netatmoIot-thm-widget .thm-eink {
+      width: 48px;
+      height: 30px;
+      border-radius: 5px;
+      background: rgba(15, 23, 42, 0.88);
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+    .netatmoIot-thm-widget .thm-boiler-bar {
+      width: 36px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--thm-border);
+      transition: background 0.25s, box-shadow 0.25s;
+    }
+    .netatmoIot-thm-widget .thm-hero.is-heating .thm-boiler-bar {
+      background: var(--thm-accent);
+      box-shadow: 0 0 8px var(--thm-accent);
+    }
+
+    .netatmoIot-thm-widget .thm-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .netatmoIot-thm-widget .thm-room-label {
+      font-size: 11px;
+      opacity: 0.78;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 2px;
+    }
+    .netatmoIot-thm-widget .thm-measured {
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+    .netatmoIot-thm-widget .thm-measured small {
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0.8;
+    }
+    .netatmoIot-thm-widget .thm-boiler-pill {
+      margin-top: 5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--thm-surface);
+      border: 1px solid var(--thm-border);
+      opacity: 0.85;
+    }
+    .netatmoIot-thm-widget .thm-boiler-pill.is-on {
+      background: rgba(249, 115, 22, 0.20);
+      border-color: var(--thm-accent);
+      color: var(--thm-accent);
+      opacity: 1;
+    }
+
+    /* Setpoint stepper */
+    .netatmoIot-thm-widget .thm-setpoint-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--thm-surface);
+      border: 1px solid var(--thm-border);
+      border-radius: 10px;
+      padding: 5px 8px;
+    }
+    .netatmoIot-thm-widget .thm-step-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--thm-border);
+      background: transparent;
+      color: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .netatmoIot-thm-widget .thm-step-btn:hover {
+      background: var(--thm-accent-soft);
+      border-color: var(--thm-accent);
+    }
+    .netatmoIot-thm-widget .thm-setpoint-center {
+      text-align: center;
+      line-height: 1.15;
+    }
+    .netatmoIot-thm-widget .thm-setpoint-val {
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .netatmoIot-thm-widget .thm-setpoint-mode {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      opacity: 0.75;
+    }
+
+    /* Quick mode pills */
+    .netatmoIot-thm-widget .thm-modes-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+    .netatmoIot-thm-widget .thm-mode-btn {
+      border: 1px solid var(--thm-border);
+      background: var(--thm-surface);
+      color: inherit;
+      border-radius: 8px;
+      padding: 4px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: all 0.15s;
+    }
+    .netatmoIot-thm-widget .thm-mode-btn:hover {
+      border-color: var(--thm-accent);
+    }
+    .netatmoIot-thm-widget .thm-mode-btn.is-active {
+      background: var(--thm-accent);
+      border-color: var(--thm-accent);
+      color: #ffffff;
+    }
+
+    /* Badges */
+    .netatmoIot-thm-widget .thm-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .netatmoIot-thm-widget .thm-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--thm-cool);
+    }
+    .netatmoIot-thm-widget .thm-badge.is-warn {
+      background: rgba(245, 158, 11, 0.18);
+      color: var(--thm-warn);
+    }
+
+    /* Telemetry footer + prominent Refresh */
+    .netatmoIot-thm-widget .thm-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--thm-border);
+      font-size: 11px;
+    }
+    .netatmoIot-thm-widget .thm-footer-metrics {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+    .netatmoIot-thm-widget .thm-metric {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      opacity: 0.92;
+    }
+    .netatmoIot-thm-widget .thm-bat-ok { color: var(--thm-ok); }
+    .netatmoIot-thm-widget .thm-bat-warn { color: var(--thm-warn); }
+    .netatmoIot-thm-widget .thm-bat-low { color: var(--thm-danger); }
+
+    .netatmoIot-thm-widget .thm-rf-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 12px;
+    }
+    .netatmoIot-thm-widget .thm-rf-bars span {
+      width: 3px;
+      border-radius: 1px;
+      background: var(--thm-border);
+    }
+    .netatmoIot-thm-widget .thm-rf-bars span:nth-child(1) { height: 4px; }
+    .netatmoIot-thm-widget .thm-rf-bars span:nth-child(2) { height: 7px; }
+    .netatmoIot-thm-widget .thm-rf-bars span:nth-child(3) { height: 10px; }
+    .netatmoIot-thm-widget .thm-rf-bars span:nth-child(4) { height: 12px; }
+    .netatmoIot-thm-widget .thm-rf-bars span.on {
+      background: var(--thm-cool);
+    }
+    .netatmoIot-thm-widget .thm-fw {
+      font-size: 10px;
+      opacity: 0.65;
+    }
+    .netatmoIot-thm-widget .thm-refresh-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--thm-cool);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .netatmoIot-thm-widget .thm-refresh-btn:hover {
+      background: var(--thm-cool);
+      border-color: var(--thm-cool);
+      color: #0f172a;
+    }
+    .netatmoIot-thm-widget .thm-refresh-btn i {
+      display: block;
+      font-size: 11px;
+      line-height: 1;
+    }
+    .netatmoIot-thm-widget .thm-refresh-btn.is-spinning i {
+      animation: thmSpin 0.8s linear infinite;
+    }
+    @keyframes thmSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .netatmoIot-thm-widget .thm-no-room {
+      text-align: center;
+      font-size: 11px;
+      opacity: 0.72;
+      padding: 8px;
+      border-radius: 8px;
+      background: var(--thm-surface);
+    }
+  </style>
+
+  <div class="widget-name thm-header #hide_header#">
+    <a href="#eqLink#" class="thm-title">#name_display# <span class="object_name">#object_name#</span></a>
+  </div>
+
+  <div class="thm-body">
+    <div class="thm-hero #boiler_hero_class#">
+      <div class="thm-square-bezel" title="{{Thermostat Netatmo}}">
+        <div class="thm-eink">#eink_display#</div>
+        <div class="thm-boiler-bar" title="{{État chaudière}}"></div>
+      </div>
+
+      <div class="thm-info">
+        <div class="thm-room-label">
+          <span class="thm-status-dot #reachable_class#" title="#reachable_title#"></span>
+          <span>#room_name#</span>
+        </div>
+        <div class="thm-measured">
+          <span class="thm-measured-val">#room_temp#</span><small> °C</small>
+        </div>
+        <div class="thm-boiler-pill #boiler_pill_class#">
+          <i class="fas fa-fire"></i>
+          <span class="thm-boiler-label">#boiler_label#</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="thm-badges">
+      <span class="thm-badge is-warn #open_window_hidden# thm-badge-window"><i class="fas fa-wind"></i> {{Fenêtre ouverte}}</span>
+      <span class="thm-badge #anticipating_hidden# thm-badge-anticip"><i class="fas fa-clock"></i> {{Anticipation}}</span>
+    </div>
+
+    <div class="thm-room-controls #room_controls_hidden#">
+      <div class="thm-setpoint-row">
+        <button type="button" class="thm-step-btn thm-btn-minus" title="{{Baisser de 0.5 °C}}">&minus;</button>
+        <div class="thm-setpoint-center">
+          <div class="thm-setpoint-val"><span class="thm-sp-num">#room_setpoint#</span> °C</div>
+          <div class="thm-setpoint-mode">#room_mode_label#</div>
+        </div>
+        <button type="button" class="thm-step-btn thm-btn-plus" title="{{Augmenter de 0.5 °C}}">+</button>
+      </div>
+
+      <div class="thm-modes-row" style="margin-top:6px;">
+        <button type="button" class="thm-mode-btn #mode_schedule_active#" data-mode="schedule" data-cmd_id="#room_mode_home_id#" title="{{Retour au planning}}">
+          <i class="fas fa-calendar-alt"></i> {{Auto}}
+        </button>
+        <button type="button" class="thm-mode-btn #mode_max_active#" data-mode="max" data-cmd_id="#room_mode_max_id#" title="{{Boost / Max}}">
+          <i class="fas fa-bolt"></i> {{Max}}
+        </button>
+        <button type="button" class="thm-mode-btn #mode_off_active#" data-mode="off" data-cmd_id="#room_mode_off_id#" title="{{Hors chauffe / Off}}">
+          <i class="fas fa-power-off"></i> {{Off}}
+        </button>
+      </div>
+    </div>
+
+    <div class="thm-no-room #no_room_hidden#">
+      <i class="fas fa-info-circle"></i> {{Aucune pièce associée trouvée pour ce thermostat.}}
+    </div>
+
+    <div class="thm-footer">
+      <div class="thm-footer-metrics">
+        <span class="thm-metric thm-battery #battery_class#" title="{{Batterie}} : #battery_state# (#battery_level# mV)">
+          <i class="#battery_icon#"></i>
+          <span class="thm-battery-val">#battery_percent#%</span>
+        </span>
+
+        <span class="thm-metric thm-rf" title="{{Signal RF}} : #rf_strength#">
+          <span class="thm-rf-bars" data-level="#rf_bars#">
+            <span class="#rf_bar_1#"></span>
+            <span class="#rf_bar_2#"></span>
+            <span class="#rf_bar_3#"></span>
+            <span class="#rf_bar_4#"></span>
+          </span>
+          <span class="thm-rf-val">#rf_strength#</span>
+        </span>
+
+        <span class="thm-fw" title="{{Firmware}}">#firmware_display#</span>
+      </div>
+
+      <button type="button" class="thm-refresh-btn" data-cmd_id="#refresh_id#" title="{{Rafraîchir}}">
+        <i class="fas fa-sync-alt"></i>
+        <span>{{MàJ}}</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.querySelector('.netatmoIot-thm-widget[data-eqLogic_uid="#uid#"]');
+      if (!root) return;
+
+      const ids = {
+        refresh: '#refresh_id#',
+        reachable: '#reachable_id#',
+        boilerStatus: '#boiler_status_id#',
+        batteryPercent: '#battery_percent_id#',
+        rfStrength: '#rf_strength_id#',
+        anticipating: '#anticipating_id#',
+        roomTemp: '#room_temp_id#',
+        roomSetpoint: '#room_setpoint_id#',
+        roomMode: '#room_mode_id#',
+        roomOpenWindow: '#room_open_window_id#',
+        roomSetTemp: '#room_set_temp_id#'
+      };
+
+      const modeLabels = {
+        schedule: '{{Planning}}',
+        manual: '{{Manuel}}',
+        max: '{{Max}}',
+        off: '{{Off}}',
+        away: '{{Absent}}',
+        hg: '{{Hors-gel}}',
+        home: '{{Planning}}'
+      };
+
+      let currentSetpoint = parseFloat('#room_setpoint_raw#');
+      if (isNaN(currentSetpoint)) currentSetpoint = 20.0;
+      let debounceTimer = null;
+
+      function formatTemp(val) {
+        const num = parseFloat(val);
+        return isNaN(num) ? '--' : num.toFixed(1);
+      }
+
+      function updateSetpointDisplay(val) {
+        const spEl = root.querySelector('.thm-sp-num');
+        const einkEl = root.querySelector('.thm-eink');
+        const formatted = formatTemp(val);
+        if (spEl) spEl.textContent = formatted;
+        if (einkEl && formatted !== '--') einkEl.textContent = formatted + '°';
+      }
+
+      function updateModeUI(mode) {
+        const m = String(mode || '').toLowerCase();
+        const labelEl = root.querySelector('.thm-setpoint-mode');
+        if (labelEl) labelEl.textContent = modeLabels[m] || m || '--';
+
+        root.querySelectorAll('.thm-mode-btn').forEach(function (btn) {
+          const target = btn.dataset.mode;
+          const active = (target === 'schedule' && (m === 'schedule' || m === 'home')) || target === m;
+          btn.classList.toggle('is-active', active);
+        });
+      }
+
+      function updateBoilerUI(val) {
+        const isOn = parseInt(val, 10) === 1;
+        const hero = root.querySelector('.thm-hero');
+        const pill = root.querySelector('.thm-boiler-pill');
+        const label = root.querySelector('.thm-boiler-label');
+        if (hero) hero.classList.toggle('is-heating', isOn);
+        if (pill) pill.classList.toggle('is-on', isOn);
+        if (label) label.textContent = isOn ? '{{Chaudière ON}}' : '{{Chaudière OFF}}';
+      }
+
+      function updateBatteryUI(pctVal) {
+        const pct = Math.max(0, Math.min(100, parseInt(pctVal, 10) || 0));
+        const wrap = root.querySelector('.thm-battery');
+        const valEl = root.querySelector('.thm-battery-val');
+        const iconEl = wrap ? wrap.querySelector('i') : null;
+        if (valEl) valEl.textContent = pct + '%';
+        if (wrap) {
+          wrap.classList.remove('thm-bat-ok', 'thm-bat-warn', 'thm-bat-low');
+          wrap.classList.add(pct <= 20 ? 'thm-bat-low' : (pct <= 45 ? 'thm-bat-warn' : 'thm-bat-ok'));
+        }
+        if (iconEl) {
+          iconEl.className = pct >= 85 ? 'fas fa-battery-full'
+            : pct >= 60 ? 'fas fa-battery-three-quarters'
+            : pct >= 35 ? 'fas fa-battery-half'
+            : pct >= 15 ? 'fas fa-battery-quarter'
+            : 'fas fa-battery-empty';
+        }
+      }
+
+      function updateRfUI(rfVal) {
+        const val = parseInt(rfVal, 10);
+        const valEl = root.querySelector('.thm-rf-val');
+        const bars = root.querySelectorAll('.thm-rf-bars span');
+        if (valEl) valEl.textContent = isNaN(val) ? '--' : String(val);
+        let level = 0;
+        if (!isNaN(val)) {
+          if (val <= 60) level = 4;
+          else if (val <= 70) level = 3;
+          else if (val <= 80) level = 2;
+          else level = 1;
+        }
+        bars.forEach(function (bar, idx) {
+          bar.classList.toggle('on', idx < level);
+        });
+      }
+
+      const refreshBtn = root.querySelector('.thm-refresh-btn');
+      if (refreshBtn && ids.refresh) {
+        refreshBtn.addEventListener('click', function () {
+          refreshBtn.classList.add('is-spinning');
+          jeedom.cmd.execute({
+            id: ids.refresh,
+            complete: function () {
+              setTimeout(function () { refreshBtn.classList.remove('is-spinning'); }, 450);
+            }
+          });
+        });
+      }
+
+      function stepSetpoint(delta) {
+        if (!ids.roomSetTemp) return;
+        currentSetpoint = Math.max(5.0, Math.min(30.0, Math.round((currentSetpoint + delta) * 2) / 2));
+        updateSetpointDisplay(currentSetpoint);
+        updateModeUI('manual');
+
+        if (debounceTimer) clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(function () {
+          jeedom.cmd.execute({
+            id: ids.roomSetTemp,
+            value: { slider: currentSetpoint }
+          });
+        }, 500);
+      }
+
+      const btnMinus = root.querySelector('.thm-btn-minus');
+      const btnPlus = root.querySelector('.thm-btn-plus');
+      if (btnMinus) btnMinus.addEventListener('click', function () { stepSetpoint(-0.5); });
+      if (btnPlus) btnPlus.addEventListener('click', function () { stepSetpoint(0.5); });
+
+      root.querySelectorAll('.thm-mode-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const cmdId = btn.dataset.cmd_id;
+          if (!cmdId) return;
+          updateModeUI(btn.dataset.mode);
+          jeedom.cmd.execute({ id: cmdId });
+        });
+      });
+
+      function subscribeCmd(cmdId, handler) {
+        if (!cmdId || typeof jeedom === 'undefined' || !jeedom.cmd || typeof jeedom.cmd.addUpdateFunction !== 'function') return;
+        window._netatmoIotCmdBus = window._netatmoIotCmdBus || {};
+        let entry = window._netatmoIotCmdBus[cmdId];
+
+        function installDispatcher(busEntry) {
+          const dispatcher = function (_opt) {
+            if (typeof busEntry.prev === 'function') {
+              try { busEntry.prev(_opt); } catch (e) {}
+            }
+            busEntry.listeners.forEach(function (item, key) {
+              if (!document.contains(item.root)) {
+                busEntry.listeners.delete(key);
+                return;
+              }
+              try { item.fn(_opt); } catch (e) {}
+            });
+          };
+          dispatcher._isNetatmoIotBus = true;
+          jeedom.cmd.addUpdateFunction(cmdId, dispatcher);
+        }
+
+        if (!entry) {
+          const prev = (jeedom.cmd.update && typeof jeedom.cmd.update[cmdId] === 'function' && !jeedom.cmd.update[cmdId]._isNetatmoIotBus)
+            ? jeedom.cmd.update[cmdId]
+            : null;
+          entry = { prev: prev, listeners: new Map() };
+          window._netatmoIotCmdBus[cmdId] = entry;
+          installDispatcher(entry);
+        } else if (jeedom.cmd.update && typeof jeedom.cmd.update[cmdId] === 'function' && !jeedom.cmd.update[cmdId]._isNetatmoIotBus) {
+          entry.prev = jeedom.cmd.update[cmdId];
+          installDispatcher(entry);
+        }
+
+        entry.listeners.set('#uid#', { root: root, fn: handler });
+      }
+
+      subscribeCmd(ids.reachable, function (_opt) {
+        const dot = root.querySelector('.thm-status-dot');
+        if (dot) dot.classList.toggle('is-offline', parseInt(_opt.display_value, 10) !== 1);
+      });
+      subscribeCmd(ids.boilerStatus, function (_opt) {
+        updateBoilerUI(_opt.display_value);
+      });
+      subscribeCmd(ids.batteryPercent, function (_opt) {
+        updateBatteryUI(_opt.display_value);
+      });
+      subscribeCmd(ids.rfStrength, function (_opt) {
+        updateRfUI(_opt.display_value);
+      });
+      subscribeCmd(ids.anticipating, function (_opt) {
+        const badge = root.querySelector('.thm-badge-anticip');
+        if (badge) badge.classList.toggle('hidden', parseInt(_opt.display_value, 10) !== 1);
+      });
+      subscribeCmd(ids.roomTemp, function (_opt) {
+        const el = root.querySelector('.thm-measured-val');
+        if (el) el.textContent = formatTemp(_opt.display_value);
+      });
+      subscribeCmd(ids.roomSetpoint, function (_opt) {
+        const val = parseFloat(_opt.display_value);
+        if (!isNaN(val)) {
+          currentSetpoint = val;
+          updateSetpointDisplay(val);
+        }
+      });
+      subscribeCmd(ids.roomMode, function (_opt) {
+        updateModeUI(_opt.display_value);
+      });
+      subscribeCmd(ids.roomOpenWindow, function (_opt) {
+        const badge = root.querySelector('.thm-badge-window');
+        if (badge) badge.classList.toggle('hidden', parseInt(_opt.display_value, 10) !== 1);
+      });
+    })();
+  </script>
+</div>

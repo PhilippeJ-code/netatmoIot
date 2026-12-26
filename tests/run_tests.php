@@ -152,6 +152,7 @@ class cmd {
     public function setConfiguration(string $k, $v): void { $this->configuration[$k] = $v; }
     public function getConfiguration(string $k, $default = '') { return $this->configuration[$k] ?? $default; }
     public function setDisplay(string $k, $v): void { $this->display[$k] = $v; }
+    public function getDisplay(string $k, $default = '') { return $this->display[$k] ?? $default; }
 
     public function execCmd($_options = null) {
         $eq = $this->getEqLogic();
@@ -175,6 +176,7 @@ class eqLogic {
     private int $isVisible = 1;
     private array $category = [];
     private array $configuration = [];
+    private array $display = [];
     public array $cmdValues = [];
     public ?int $lastBatteryStatus = null;
 
@@ -231,6 +233,8 @@ class eqLogic {
     public function setCategory(string $k, $v): void { $this->category[$k] = $v; }
     public function setConfiguration(string $k, $v): void { $this->configuration[$k] = $v; }
     public function getConfiguration(string $k, $default = '') { return $this->configuration[$k] ?? $default; }
+    public function setDisplay(string $k, $v): void { $this->display[$k] = $v; }
+    public function getDisplay(string $k, $default = '') { return $this->display[$k] ?? $default; }
 
     public function getCmd(?string $type = null, ?string $logicalId = null): ?cmd {
         foreach (cmd::$all as $c) {
@@ -605,27 +609,54 @@ assertSame(0, netatmoIot::computeRfBars(null), 'RF null => 0 bars');
 
 $nrvHtml = $nrvEq->toHtml('dashboard');
 assertTrue(str_contains($nrvHtml, 'netatmoIot-nrv-widget'), 'NRV renders dedicated dashboard widget');
+assertTrue(str_contains($nrvHtml, 'nrv-header hidden'), 'NRV hides title bar when showObjectNameOndashboard is disabled');
 assertTrue(str_contains($nrvHtml, 'Chambre'), 'NRV widget displays linked room name');
 assertTrue(str_contains($nrvHtml, '18.2'), 'NRV widget displays linked room measured temp');
 assertTrue(str_contains($nrvHtml, '18.0'), 'NRV widget displays linked room setpoint');
 assertTrue(str_contains($nrvHtml, '50%'), 'NRV widget displays battery percent');
 assertTrue(str_contains($nrvHtml, 'v85'), 'NRV widget displays firmware version');
-assertTrue(!str_contains($nrvHtml, '#room_setpoint#'), 'NRV dashboard template has no unreplaced placeholders');
+assertTrue(str_contains($nrvHtml, '<button type="button" class="nrv-refresh-btn"'), 'NRV places prominent refresh button in footer');
+assertTrue(!str_contains($nrvHtml, '#room_setpoint#') && !str_contains($nrvHtml, '#hide_header#'), 'NRV dashboard template has no unreplaced placeholders');
 assertTrue(!str_contains($nrvHtml, '{{') && !str_contains($nrvHtml, '}}'), 'NRV dashboard template has all {{ }} translated');
+
+// Showing title bar when both showNameOndashboard and showObjectNameOndashboard are enabled
+$nrvEq->setDisplay('showNameOndashboard', 1);
+$nrvEq->setDisplay('showObjectNameOndashboard', 1);
+$nrvHtmlWithHeader = $nrvEq->toHtml('dashboard');
+assertTrue(str_contains($nrvHtmlWithHeader, 'class="widget-name nrv-header "'), 'NRV shows title bar when showObjectNameOndashboard=1');
+
+// Hiding title bar when showNameOndashboard=0
+$nrvEq->setDisplay('showNameOndashboard', 0);
+$nrvHtmlNoName = $nrvEq->toHtml('dashboard');
+assertTrue(str_contains($nrvHtmlNoName, 'nrv-header hidden'), 'NRV hides title bar when showNameOndashboard=0');
 
 $nrvMobileHtml = $nrvEq->toHtml('mobile');
 assertTrue(str_contains($nrvMobileHtml, 'netatmoIot-nrv-mobile'), 'NRV renders dedicated mobile widget');
 assertTrue(str_contains($nrvMobileHtml, '18.2'), 'NRV mobile widget displays room temp');
 assertTrue(!str_contains($nrvMobileHtml, '{{') && !str_contains($nrvMobileHtml, '}}'), 'NRV mobile template has all {{ }} translated');
 
-// Non-NRV eqLogic falls back to standard Jeedom tile
+// NATherm1 renders dedicated Thermostat dashboard & mobile widgets
 $thermHtml = $thermEq->toHtml('dashboard');
-assertTrue(str_contains($thermHtml, '<default-jeedom-tile'), 'NATherm1 uses standard Jeedom tile');
+assertTrue(str_contains($thermHtml, 'netatmoIot-thm-widget'), 'NATherm1 renders dedicated dashboard Thermostat widget');
+assertTrue(str_contains($thermHtml, 'Chaudière ON'), 'NATherm1 widget displays boiler ON status');
+assertTrue(str_contains($thermHtml, '19.8'), 'NATherm1 widget displays linked Salon temp');
+assertTrue(str_contains($thermHtml, 'thm-header hidden'), 'NATherm1 hides title bar when showObjectNameOndashboard is disabled');
+assertTrue(!str_contains($thermHtml, '{{') && !str_contains($thermHtml, '}}'), 'NATherm1 dashboard template has all {{ }} translated');
 
-// Disabling custom widget on NRV falls back to standard Jeedom tile
+$thermMobileHtml = $thermEq->toHtml('mobile');
+assertTrue(str_contains($thermMobileHtml, 'netatmoIot-thm-mobile'), 'NATherm1 renders dedicated mobile Thermostat widget');
+assertTrue(!str_contains($thermMobileHtml, '{{') && !str_contains($thermMobileHtml, '}}'), 'NATherm1 mobile template has all {{ }} translated');
+
+// NAPlug relay still falls back to standard Jeedom tile
+$relayEq = eqLogic::byLogicalId('module_70:ee:50:00:00:00', 'netatmoIot');
+assertTrue(str_contains($relayEq->toHtml('dashboard'), '<default-jeedom-tile'), 'NAPlug relay uses standard Jeedom tile');
+
+// Disabling custom widget on NRV and NATherm1 falls back to standard Jeedom tile
 $nrvEq->setConfiguration('use_custom_widget', 0);
 $nrvFallbackHtml = $nrvEq->toHtml('dashboard');
 assertTrue(str_contains($nrvFallbackHtml, '<default-jeedom-tile'), 'NRV falls back to standard tile when use_custom_widget=0');
+$thermEq->setConfiguration('use_custom_widget', 0);
+assertTrue(str_contains($thermEq->toHtml('dashboard'), '<default-jeedom-tile'), 'NATherm1 falls back to standard tile when use_custom_widget=0');
 
 // Linked room update triggers refreshWidget on attached NRV
 $beforeRefresh = $nrvEq->widgetRefreshCount;
