@@ -609,7 +609,7 @@ assertSame(0, netatmoIot::computeRfBars(null), 'RF null => 0 bars');
 
 $nrvHtml = $nrvEq->toHtml('dashboard');
 assertTrue(str_contains($nrvHtml, 'netatmoIot-nrv-widget'), 'NRV renders dedicated dashboard widget');
-assertTrue(str_contains($nrvHtml, 'nrv-header hidden'), 'NRV hides title bar when showObjectNameOndashboard is disabled');
+assertTrue(str_contains($nrvHtml, 'class="widget-name nrv-header "'), 'NRV shows title bar by default when Masquer le nom is unchecked');
 assertTrue(str_contains($nrvHtml, 'Chambre'), 'NRV widget displays linked room name');
 assertTrue(str_contains($nrvHtml, '18.2'), 'NRV widget displays linked room measured temp');
 assertTrue(str_contains($nrvHtml, '18.0'), 'NRV widget displays linked room setpoint');
@@ -619,16 +619,15 @@ assertTrue(str_contains($nrvHtml, '<button type="button" class="nrv-refresh-btn"
 assertTrue(!str_contains($nrvHtml, '#room_setpoint#') && !str_contains($nrvHtml, '#hide_header#'), 'NRV dashboard template has no unreplaced placeholders');
 assertTrue(!str_contains($nrvHtml, '{{') && !str_contains($nrvHtml, '}}'), 'NRV dashboard template has all {{ }} translated');
 
-// Showing title bar when both showNameOndashboard and showObjectNameOndashboard are enabled
-$nrvEq->setDisplay('showNameOndashboard', 1);
-$nrvEq->setDisplay('showObjectNameOndashboard', 1);
-$nrvHtmlWithHeader = $nrvEq->toHtml('dashboard');
-assertTrue(str_contains($nrvHtmlWithHeader, 'class="widget-name nrv-header "'), 'NRV shows title bar when showObjectNameOndashboard=1');
-
-// Hiding title bar when showNameOndashboard=0
+// Hiding title bar when "Masquer le nom" is checked (showNameOndashboard=0)
 $nrvEq->setDisplay('showNameOndashboard', 0);
 $nrvHtmlNoName = $nrvEq->toHtml('dashboard');
-assertTrue(str_contains($nrvHtmlNoName, 'nrv-header hidden'), 'NRV hides title bar when showNameOndashboard=0');
+assertTrue(str_contains($nrvHtmlNoName, 'nrv-header hidden'), 'NRV hides title bar when showNameOndashboard=0 (Masquer le nom)');
+
+// Re-enabling name shows title bar again
+$nrvEq->setDisplay('showNameOndashboard', 1);
+$nrvHtmlWithHeader = $nrvEq->toHtml('dashboard');
+assertTrue(str_contains($nrvHtmlWithHeader, 'class="widget-name nrv-header "'), 'NRV shows title bar again when showNameOndashboard=1');
 
 $nrvMobileHtml = $nrvEq->toHtml('mobile');
 assertTrue(str_contains($nrvMobileHtml, 'netatmoIot-nrv-mobile'), 'NRV renders dedicated mobile widget');
@@ -640,7 +639,9 @@ $thermHtml = $thermEq->toHtml('dashboard');
 assertTrue(str_contains($thermHtml, 'netatmoIot-thm-widget'), 'NATherm1 renders dedicated dashboard Thermostat widget');
 assertTrue(str_contains($thermHtml, 'Chaudière ON'), 'NATherm1 widget displays boiler ON status');
 assertTrue(str_contains($thermHtml, '19.8'), 'NATherm1 widget displays linked Salon temp');
-assertTrue(str_contains($thermHtml, 'thm-header hidden'), 'NATherm1 hides title bar when showObjectNameOndashboard is disabled');
+assertTrue(str_contains($thermHtml, 'class="widget-name thm-header "'), 'NATherm1 shows title bar by default');
+$thermEq->setDisplay('showNameOndashboard', 0);
+assertTrue(str_contains($thermEq->toHtml('dashboard'), 'thm-header hidden'), 'NATherm1 hides title bar when showNameOndashboard=0');
 assertTrue(!str_contains($thermHtml, '{{') && !str_contains($thermHtml, '}}'), 'NATherm1 dashboard template has all {{ }} translated');
 
 $thermMobileHtml = $thermEq->toHtml('mobile');

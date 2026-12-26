@@ -805,7 +805,8 @@ class netatmoIot extends eqLogic {
         }
 
         $version = jeedom::versionAlias($_version);
-        $replace = array_merge($replace, $this->buildNrvWidgetVariables($version));
+        $hideByCore = trim((string) ($replace['#hide_name#'] ?? '')) !== '';
+        $replace = array_merge($replace, $this->buildNrvWidgetVariables($version, $hideByCore));
 
         $html = template_replace($replace, getTemplate('core', $version, $templateName, self::PLUGIN_ID));
         $html = translate::exec($html, 'plugins/' . self::PLUGIN_ID . '/core/template/' . $version . '/' . $templateName . '.html');
@@ -815,15 +816,14 @@ class netatmoIot extends eqLogic {
     /**
      * Builds template placeholder values for dedicated NRV / Thermostat widgets.
      */
-    public function buildNrvWidgetVariables(string $version = 'dashboard'): array {
+    public function buildNrvWidgetVariables(string $version = 'dashboard', bool $hideByCore = false): array {
         $deviceType = (string) $this->getConfiguration('device_type', '');
         $homeId = (string) $this->getConfiguration('home_id', '');
         $roomId = (string) $this->getConfiguration('room_id', '');
         $roomName = trim((string) $this->getConfiguration('room_name', ''));
 
         $showName = (int) $this->getDisplay('showNameOn' . $version, 1) === 1;
-        $showObjectName = (int) $this->getDisplay('showObjectNameOn' . $version, 0) === 1;
-        $hideHeader = (!$showName || !$showObjectName) ? 'hidden' : '';
+        $hideHeader = (!$showName || $hideByCore) ? 'hidden' : '';
 
         $roomEq = ($homeId !== '' && $roomId !== '')
             ? eqLogic::byLogicalId('room_' . $homeId . '_' . $roomId, self::PLUGIN_ID)
